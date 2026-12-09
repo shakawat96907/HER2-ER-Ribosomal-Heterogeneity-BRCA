@@ -1,0 +1,9 @@
+data/raw/
+results/rds/
+*.tar.gz
+*.mtx.gz
+*.tsv.gz
+*.rds
+*.RData
+.Rhistory
+.Rproj.user/
