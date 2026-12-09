@@ -1,7 +1,0 @@
-"Sample","Total_Cells","Epi_Cells","ESR1_Pos_Pct","ERBB2_Pos_Pct","Status"
-"GSM4909289",4404,3468,39.73,83.82,"Included (HER2+/ER+)"
-"GSM4909290",11306,4549,0.22,88.99,"Excluded (HER2+/ER-low)"
-"GSM4909291",4561,1841,2.23,86.75,"Excluded (HER2+/ER-low)"
-"GSM4909292",528,145,1.38,81.38,"Excluded (HER2+/ER-low)"
-"GSM4909293",5267,3498,75.1,86.62,"Included (HER2+/ER+)"
-"GSM4909294",17316,6418,7.81,67.17,"Included (HER2+/ER+)"
