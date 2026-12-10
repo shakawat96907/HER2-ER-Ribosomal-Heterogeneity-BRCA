@@ -1,6 +1,6 @@
 suppressPackageStartupMessages({
   library(Seurat); library(dplyr); library(tidyr); library(ggplot2); library(patchwork)
-  library(ragg); library(officer); library(flextable)
+  library(ggrepel); library(ragg); library(officer); library(flextable)
 })
 
 merged <- readRDS("results/rds/01_integrated_HER2_ER_seurat.rds")
@@ -19,7 +19,6 @@ pal_cells <- c(
 sample_order <- c("GSM4909294", "GSM4909293", "GSM4909289", "GSM5354513", "GSM5354521")
 merged$sample_id <- factor(merged$sample_id, levels = sample_order)
 
-# Only Panel Titles & Axis Titles are BOLD; ticks, legends, and labels are PLAIN
 pub_theme <- theme_classic(base_size = 14) +
   theme(
     plot.title = element_text(face = "bold", size = 14.5, hjust = 0, margin = margin(b = 8)),
@@ -51,24 +50,37 @@ pC <- DotPlot(merged, features = dot_genes, group.by = "CellType_Clean", cols = 
   labs(title = "C. Canonical Lineage & Receptor Markers", x = "Marker Genes", y = "Cell Lineage") +
   pub_theme + theme(axis.text.x = element_text(angle = 45, hjust = 1, vjust = 1, face = "italic", size = 11.5), panel.border = element_rect(color = "black", fill = NA, linewidth = 0.8), legend.position = "right")
 
+# Panel D: Narrower bars (width = 0.42) so ALL non-zero percentages fit cleanly with zero overlap
 df_prop <- merged@meta.data |>
   count(sample_id, CellType_Clean) |>
   group_by(sample_id) |>
-  mutate(Pct = n / sum(n) * 100)
+  arrange(sample_id, desc(CellType_Clean)) |>
+  mutate(
+    Pct = n / sum(n) * 100,
+    ypos = cumsum(Pct) - 0.5 * Pct,
+    lbl = ifelse(Pct > 0, sprintf("%.1f%%", Pct), "")
+  )
 
 pD <- ggplot(df_prop, aes(x = sample_id, y = Pct, fill = CellType_Clean)) +
-  geom_col(width = 0.65, color = "black", linewidth = 0.55) +
-  geom_text(aes(label = ifelse(Pct >= 5.0, paste0(round(Pct, 1), "%"), "")),
-            position = position_stack(vjust = 0.5), size = 3.8, fontface = "plain", color = "black") +
+  geom_col(width = 0.42, color = "black", linewidth = 0.5) +
+  geom_text(data = subset(df_prop, Pct >= 5.0),
+            aes(y = ypos, label = lbl), size = 3.6, fontface = "plain", color = "black") +
+  geom_text_repel(data = subset(df_prop, Pct > 0 & Pct < 5.0),
+                  aes(x = as.numeric(sample_id) + 0.21, y = ypos, label = lbl),
+                  size = 3.1, fontface = "plain", color = "black",
+                  direction = "y", nudge_x = 0.16, hjust = 0,
+                  segment.size = 0.35, segment.color = "grey35",
+                  min.segment.length = 0, box.padding = 0.08, point.padding = 0,
+                  max.overlaps = 50) +
   scale_fill_manual(values = pal_cells, name = "Cell Lineage") +
-  scale_y_continuous(expand = c(0, 0), limits = c(0, 100.5)) +
+  scale_y_continuous(expand = c(0, 0), limits = c(0, 101)) +
   labs(title = "D. Cellular Composition per Tumor (n = 5)", x = "Patient Sample ID", y = "Relative Proportion (%)") +
   pub_theme + theme(axis.text.x = element_text(angle = 30, hjust = 1, vjust = 1, size = 11.5), legend.position = "right", legend.key.size = unit(0.5, "cm"))
 
-fig2_clean <- (pA | pB) / (pC | pD) + plot_layout(heights = c(1.05, 1.1), widths = c(1, 1.18))
-agg_tiff("results/figures/Figure2_scRNA_Landscape.tiff", width = 14.5, height = 11.5, units = "in", res = 1000, compression = "lzw"); print(fig2_clean); dev.off()
-ggsave("results/figures/Figure2_scRNA_Landscape_Preview.pdf", plot = fig2_clean, width = 14.5, height = 11.5)
-agg_png("results/figures/Figure2_Word.png", width = 14.5, height = 11.5, units = "in", res = 300); print(fig2_clean); dev.off()
+fig2_clean <- (pA | pB) / (pC | pD) + plot_layout(heights = c(1.05, 1.15), widths = c(1, 1.25))
+agg_tiff("results/figures/Figure2_scRNA_Landscape.tiff", width = 15, height = 11.8, units = "in", res = 1000, compression = "lzw"); print(fig2_clean); dev.off()
+ggsave("results/figures/Figure2_scRNA_Landscape_Preview.pdf", plot = fig2_clean, width = 15, height = 11.8)
+agg_png("results/figures/Figure2_Word.png", width = 15, height = 11.8, units = "in", res = 300); print(fig2_clean); dev.off()
 tab1 <- read.csv("results/tables/Table1_HER2_ER_Cohort_CellCounts.csv", row.names = 1, check.names = FALSE)
 full_s1 <- read.csv("results/tables/TableS1_Full_Cohort_ER_HER2_Screening.csv")
 
@@ -117,8 +129,8 @@ fts1 <- bold(fts1, part = "header")
 doc <- body_add_flextable(doc, fts1)
 
 doc <- body_add_par(doc, "Figure 2", style = "heading 3")
-doc <- body_add_img(doc, src = "results/figures/Figure2_Word.png", width = 7.25, height = 5.75)
-doc <- body_add_par(doc, "Figure 2. Single-cell transcriptomic landscape of verified HER2+/ER+ primary breast cancer (n = 5 tumors; 36,118 cells). (A) Horizontal bar chart showing the number of high-quality singlets retained per patient specimen across GSE161529 and GSE176078 following quality control and DoubletFinder filtering. (B) Harmony-integrated UMAP projection of 36,118 single cells color-coded and directly labeled across eight distinct cell lineages. (C) Bubble dot plot displaying average normalized expression (color gradient) and percentage of expressing cells (dot size) for canonical lineage markers, ERBB2, and ESR1. (D) Stacked bar chart illustrating relative cellular proportions (%) with explicit lineage legend across all five HER2+/ER+ tumors ordered consistently with Panel A.", style = "Normal")
+doc <- body_add_img(doc, src = "results/figures/Figure2_Word.png", width = 7.25, height = 5.7)
+doc <- body_add_par(doc, "Figure 2. Single-cell transcriptomic landscape of verified HER2+/ER+ primary breast cancer (n = 5 tumors; 36,118 cells). (A) Horizontal bar chart showing the number of high-quality singlets retained per patient specimen across GSE161529 and GSE176078 following quality control and DoubletFinder filtering. (B) Harmony-integrated UMAP projection of 36,118 single cells color-coded and directly labeled across eight distinct cell lineages. (C) Bubble dot plot displaying average normalized expression (color gradient) and percentage of expressing cells (dot size) for canonical lineage markers, ERBB2, and ESR1. (D) Stacked bar chart illustrating all relative cellular proportions (%) with explicit lineage legend across all five HER2+/ER+ tumors ordered consistently with Panel A.", style = "Normal")
 
 print(doc, target = "manuscript_drafts/Step1_Methods_Results_Figure2.docx")
-message("=== Typography fixed, Word updated, and syncing to GitHub! ===")
+message("=== All percentages restored cleanly in Figure 2D, Word updated, and syncing! ===")
