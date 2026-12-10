@@ -7,7 +7,8 @@ full_s1 <- read.csv("results/tables/TableS1_Full_Cohort_ER_HER2_Screening.csv")
 
 tab1_clean <- cbind(`Sample ID` = rownames(tab1), tab1)
 colnames(tab1_clean)[ncol(tab1_clean)] <- "Total Cells"
-tot <- c("Total", colSums(tab1_clean[, -1]))
+tot <- data.frame(matrix(c("Total", colSums(tab1_clean[, -1])), nrow = 1))
+colnames(tot) <- colnames(tab1_clean)
 tab1_clean <- rbind(tab1_clean, tot)
 tab1_clean[, -1] <- lapply(tab1_clean[, -1], as.numeric)
 
@@ -37,3 +38,4 @@ doc <- body_add_img(doc, src = "results/figures/Figure2_Word.png", width = 6.5, 
 doc <- body_add_par(doc, "Figure 2. Single-cell transcriptomic landscape of verified HER2+/ER+ primary breast cancer (n = 5 tumors; 36,118 cells). (A) Horizontal bar chart showing the number of high-quality singlets retained per patient specimen across GSE161529 and GSE176078 following quality control and DoubletFinder filtering. (B) Harmony-integrated UMAP projection of 36,118 single cells color-coded and directly labeled across eight distinct cell lineages. (C) Bubble dot plot displaying average normalized expression (color gradient) and percentage of expressing cells (dot size) for canonical lineage markers, ERBB2, and ESR1. (D) Stacked bar chart illustrating relative cellular proportions (%) across all five HER2+/ER+ tumors ordered consistently with Panel A.", style = "Normal")
 
 print(doc, target = "manuscript_drafts/Step1_Methods_Results_Figure2.docx")
+message("=== Step 1 MS Word file successfully updated on PC! ===")
