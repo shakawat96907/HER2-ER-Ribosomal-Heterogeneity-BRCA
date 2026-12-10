@@ -1,33 +1,9 @@
 suppressPackageStartupMessages({
-  library(Seurat); library(dplyr); library(tidyr); library(ggplot2); library(patchwork); library(ragg); library(officer); library(flextable)
+  library(Seurat); library(dplyr); library(tidyr); library(ggplot2); library(patchwork); library(ggrepel); library(ragg)
 })
 
 merged <- readRDS("results/rds/01_integrated_HER2_ER_seurat.rds")
 
-# Split B Cells (MS4A1/CD19/CD79A+) vs Plasma Cells (MZB1/JCHAIN/IGHG1 high)
-merged$CellType_Clean <- as.character(merged$CellType_Clean)
-bp_cells <- which(merged$CellType_Clean == "B/Plasma")
-
-b_exp <- colMeans(GetAssayData(merged, assay = "RNA", layer = "data")[intersect(c("MS4A1", "CD19", "CD79A"), rownames(merged)), bp_cells, drop = FALSE])
-p_exp <- colMeans(GetAssayData(merged, assay = "RNA", layer = "data")[intersect(c("MZB1", "JCHAIN", "IGHG1", "XBP1"), rownames(merged)), bp_cells, drop = FALSE])
-
-merged$CellType_Clean[bp_cells] <- ifelse(p_exp > b_exp, "Plasma Cells", "B Cells")
-
-clean_levels <- c("Epithelial", "T Cells", "NK Cells", "B Cells", "Plasma Cells", "Myeloid", "Fibroblasts", "Endothelial")
-merged$CellType_Clean <- factor(merged$CellType_Clean, levels = clean_levels)
-saveRDS(merged, "results/rds/01_integrated_HER2_ER_seurat.rds")
-
-# Update Table 1 CSV
-sample_order <- c("GSM4909294", "GSM4909293", "GSM4909289", "GSM5354513", "GSM5354521")
-merged$sample_id <- factor(merged$sample_id, levels = sample_order)
-tab1 <- as.data.frame.matrix(table(merged$sample_id, merged$CellType_Clean))
-tab1$Total_Cells <- rowSums(tab1)
-write.csv(tab1, "results/tables/Table1_HER2_ER_Cohort_CellCounts.csv")
-print(tab1)
-print(colSums(tab1))
-print(round(prop.table(table(merged$CellType_Clean)) * 100, 2))
-
-# Regenerate Figure 2 (1000 DPI TIFF + PDF + Word PNG)
 pal_cells <- c(
   "Epithelial"   = "#E64B35",
   "T Cells"      = "#4DBBD5",
@@ -39,13 +15,16 @@ pal_cells <- c(
   "Endothelial"  = "#8491B4"
 )
 
+sample_order <- c("GSM4909294", "GSM4909293", "GSM4909289", "GSM5354513", "GSM5354521")
+merged$sample_id <- factor(merged$sample_id, levels = sample_order)
+
 pub_theme <- theme_classic(base_size = 15) +
   theme(
     plot.title = element_text(face = "bold", size = 15, hjust = 0, margin = margin(b = 10)),
     axis.title = element_text(face = "bold", size = 14, color = "black"),
     axis.text = element_text(face = "bold", size = 12.5, color = "black"),
-    legend.title = element_text(face = "bold", size = 13),
-    legend.text = element_text(size = 12, face = "bold"),
+    legend.title = element_text(face = "bold", size = 12.5),
+    legend.text = element_text(size = 11.5, face = "bold"),
     axis.line = element_line(linewidth = 0.9, color = "black"),
     axis.ticks = element_line(linewidth = 0.9, color = "black")
   )
@@ -63,22 +42,41 @@ pB <- DimPlot(merged, reduction = "umap", group.by = "CellType_Clean", cols = pa
   labs(title = "B. Harmony-Integrated TME Atlas (n = 36,118)", x = "UMAP Dimension 1", y = "UMAP Dimension 2") +
   pub_theme + theme(legend.title = element_blank(), legend.position = "right", legend.key.size = unit(0.6, "cm")) +
   guides(color = guide_legend(override.aes = list(size = 5)))
-
 dot_genes <- intersect(c("EPCAM", "KRT18", "ERBB2", "ESR1", "CD3D", "CD3E", "NKG7", "GNLY", "MS4A1", "CD79A", "MZB1", "JCHAIN", "CD68", "LYZ", "COL1A1", "DCN", "PECAM1", "VWF"), rownames(merged))
 pC <- DotPlot(merged, features = dot_genes, group.by = "CellType_Clean", cols = c("#E8ECEF", "#B2182B"), dot.scale = 6.5) +
   labs(title = "C. Canonical Lineage & Receptor Markers", x = "Marker Genes", y = "Cell Lineage") +
   pub_theme + theme(axis.text.x = element_text(angle = 45, hjust = 1, vjust = 1, face = "bold.italic", size = 12), panel.border = element_rect(color = "black", fill = NA, linewidth = 0.9), legend.position = "right")
 
-df_prop <- merged@meta.data |> count(sample_id, CellType_Clean) |> group_by(sample_id) |> mutate(Pct = n / sum(n) * 100)
-pD <- ggplot(df_prop, aes(x = sample_id, y = Pct, fill = CellType_Clean)) +
-  geom_col(width = 0.68, color = "black", linewidth = 0.6) +
-  geom_text(aes(label = ifelse(Pct >= 7.5, paste0(round(Pct, 1), "%"), "")), position = position_stack(vjust = 0.5), size = 4.3, fontface = "bold", color = "black") +
-  scale_fill_manual(values = pal_cells) + scale_y_continuous(expand = c(0, 0), limits = c(0, 100.5)) +
-  labs(title = "D. Cellular Composition per Tumor (n = 5)", x = "Patient Sample ID", y = "Relative Proportion (%)") +
-  pub_theme + theme(axis.text.x = element_text(angle = 30, hjust = 1, vjust = 1, size = 12.5), legend.position = "none")
+# Panel D: Show ALL non-zero percentages cleanly + explicit Cell Lineage Legend
+df_prop <- merged@meta.data |>
+  count(sample_id, CellType_Clean) |>
+  group_by(sample_id) |>
+  arrange(sample_id, desc(CellType_Clean)) |>
+  mutate(
+    Pct = n / sum(n) * 100,
+    ypos = cumsum(Pct) - 0.5 * Pct,
+    lbl = ifelse(Pct > 0, paste0(round(Pct, 1), "%"), "")
+  )
 
-fig2_v6 <- (pA | pB) / (pC | pD) + plot_layout(heights = c(1, 1.1), widths = c(1, 1.18))
-agg_tiff("results/figures/Figure2_scRNA_Landscape.tiff", width = 17, height = 13.5, units = "in", res = 1000, compression = "lzw"); print(fig2_v6); dev.off()
-ggsave("results/figures/Figure2_scRNA_Landscape_Preview.pdf", plot = fig2_v6, width = 17, height = 13.5)
-agg_png("results/figures/Figure2_Word.png", width = 17, height = 13.5, units = "in", res = 300); print(fig2_v6); dev.off()
-message("=== All 8 Cell Lineages Separated & Figure 2 Updated! ===")
+pD <- ggplot(df_prop, aes(x = sample_id, y = Pct, fill = CellType_Clean)) +
+  geom_col(width = 0.65, color = "black", linewidth = 0.6) +
+  geom_text(data = subset(df_prop, Pct >= 6.5),
+            aes(y = ypos, label = lbl), size = 4.0, fontface = "bold", color = "black") +
+  geom_text_repel(data = subset(df_prop, Pct > 0 & Pct < 6.5),
+                  aes(y = ypos, label = lbl),
+                  size = 3.5, fontface = "bold", color = "black",
+                  direction = "y", nudge_x = 0.36, segment.size = 0.4,
+                  segment.color = "grey30", min.segment.length = 0, max.overlaps = 30) +
+  scale_fill_manual(values = pal_cells, name = "Cell Lineage") +
+  scale_y_continuous(expand = c(0, 0), limits = c(0, 102)) +
+  labs(title = "D. Cellular Composition per Tumor (n = 5)", x = "Patient Sample ID", y = "Relative Proportion (%)") +
+  pub_theme +
+  theme(axis.text.x = element_text(angle = 30, hjust = 1, vjust = 1, size = 12.5),
+        legend.position = "right",
+        legend.key.size = unit(0.55, "cm"))
+
+fig2_v7 <- (pA | pB) / (pC | pD) + plot_layout(heights = c(1, 1.12), widths = c(1, 1.22))
+agg_tiff("results/figures/Figure2_scRNA_Landscape.tiff", width = 17.5, height = 13.5, units = "in", res = 1000, compression = "lzw"); print(fig2_v7); dev.off()
+ggsave("results/figures/Figure2_scRNA_Landscape_Preview.pdf", plot = fig2_v7, width = 17.5, height = 13.5)
+agg_png("results/figures/Figure2_Word.png", width = 17.5, height = 13.5, units = "in", res = 300); print(fig2_v7); dev.off()
+message("=== Figure 2D Legend & All Percentages Updated! ===")
