@@ -21,11 +21,11 @@ merged$sample_id <- factor(merged$sample_id, levels = sample_order)
 
 pub_theme <- theme_classic(base_size = 15) +
   theme(
-    plot.title = element_text(face = "bold", size = 15, hjust = 0, margin = margin(b = 10)),
+    plot.title = element_text(face = "bold", size = 15.5, hjust = 0, margin = margin(b = 8)),
     axis.title = element_text(face = "bold", size = 14, color = "black"),
-    axis.text = element_text(face = "bold", size = 12.5, color = "black"),
-    legend.title = element_text(face = "bold", size = 12.5),
-    legend.text = element_text(size = 11.5, face = "bold"),
+    axis.text = element_text(face = "bold", size = 13, color = "black"),
+    legend.title = element_text(face = "bold", size = 13),
+    legend.text = element_text(size = 12, face = "bold"),
     axis.line = element_line(linewidth = 0.9, color = "black"),
     axis.ticks = element_line(linewidth = 0.9, color = "black")
   )
@@ -33,15 +33,15 @@ pub_theme <- theme_classic(base_size = 15) +
 df_qc <- merged@meta.data |> group_by(sample_id, dataset) |> summarise(Cells = n(), .groups = "drop")
 pA <- ggplot(df_qc, aes(x = factor(sample_id, levels = rev(sample_order)), y = Cells, fill = dataset)) +
   geom_col(width = 0.68, color = "black", linewidth = 0.7) +
-  geom_text(aes(label = format(Cells, big.mark = ",")), hjust = -0.15, size = 4.8, fontface = "bold", color = "black") +
+  geom_text(aes(label = format(Cells, big.mark = ",")), hjust = -0.12, size = 4.8, fontface = "bold", color = "black") +
   coord_flip() + scale_fill_manual(values = c("GSE161529" = "#00A087", "GSE176078" = "#3C5488"), name = "Cohort:") +
-  scale_y_continuous(limits = c(0, 21000), expand = expansion(mult = c(0, 0.04)), labels = scales::comma) +
+  scale_y_continuous(limits = c(0, 21500), expand = expansion(mult = c(0, 0.04)), labels = scales::comma) +
   labs(title = "A. High-Quality Singlets per Tumor (n = 5)", x = "Patient Sample ID", y = "Retained Singlets (Cells)") +
-  pub_theme + theme(legend.position = "top", legend.background = element_rect(color = "grey75", linewidth = 0.5), plot.margin = margin(t = 10, r = 22, b = 10, l = 10))
+  pub_theme + theme(legend.position = "top", legend.background = element_rect(color = "grey75", linewidth = 0.5), plot.margin = margin(t = 8, r = 18, b = 8, l = 8))
 
-pB <- DimPlot(merged, reduction = "umap", group.by = "CellType_Clean", cols = pal_cells, pt.size = 0.35, label = TRUE, repel = TRUE, label.size = 4.3, label.box = TRUE) +
+pB <- DimPlot(merged, reduction = "umap", group.by = "CellType_Clean", cols = pal_cells, pt.size = 0.35, label = TRUE, repel = TRUE, label.size = 4.6, label.box = TRUE) +
   labs(title = "B. Harmony-Integrated TME Atlas (n = 36,118)", x = "UMAP Dimension 1", y = "UMAP Dimension 2") +
-  pub_theme + theme(legend.title = element_blank(), legend.position = "right", legend.key.size = unit(0.6, "cm")) +
+  pub_theme + theme(legend.title = element_blank(), legend.position = "right", legend.key.size = unit(0.55, "cm")) +
   guides(color = guide_legend(override.aes = list(size = 5)))
 
 dot_genes <- intersect(c("EPCAM", "KRT18", "ERBB2", "ESR1", "CD3D", "CD3E", "NKG7", "GNLY", "MS4A1", "CD79A", "MZB1", "JCHAIN", "CD68", "LYZ", "COL1A1", "DCN", "PECAM1", "VWF"), rownames(merged))
@@ -57,17 +57,17 @@ df_prop <- merged@meta.data |>
 
 pD <- ggplot(df_prop, aes(x = sample_id, y = Pct, fill = CellType_Clean)) +
   geom_col(width = 0.65, color = "black", linewidth = 0.6) +
-  geom_text(data = subset(df_prop, Pct >= 6.5), aes(y = ypos, label = lbl), size = 4.0, fontface = "bold", color = "black") +
-  geom_text_repel(data = subset(df_prop, Pct > 0 & Pct < 6.5), aes(y = ypos, label = lbl), size = 3.5, fontface = "bold", color = "black", direction = "y", nudge_x = 0.36, segment.size = 0.4, segment.color = "grey30", min.segment.length = 0, max.overlaps = 30) +
+  geom_text(data = subset(df_prop, Pct >= 6.5), aes(y = ypos, label = lbl), size = 4.2, fontface = "bold", color = "black") +
+  geom_text_repel(data = subset(df_prop, Pct > 0 & Pct < 6.5), aes(y = ypos, label = lbl), size = 3.6, fontface = "bold", color = "black", direction = "y", nudge_x = 0.35, segment.size = 0.4, segment.color = "grey30", min.segment.length = 0, max.overlaps = 30) +
   scale_fill_manual(values = pal_cells, name = "Cell Lineage") +
   scale_y_continuous(expand = c(0, 0), limits = c(0, 102)) +
   labs(title = "D. Cellular Composition per Tumor (n = 5)", x = "Patient Sample ID", y = "Relative Proportion (%)") +
-  pub_theme + theme(axis.text.x = element_text(angle = 30, hjust = 1, vjust = 1, size = 12.5), legend.position = "right", legend.key.size = unit(0.55, "cm"))
+  pub_theme + theme(axis.text.x = element_text(angle = 30, hjust = 1, vjust = 1, size = 12.5), legend.position = "right", legend.key.size = unit(0.5, "cm"))
 
-fig2_final <- (pA | pB) / (pC | pD) + plot_layout(heights = c(1, 1.12), widths = c(1, 1.22))
-agg_tiff("results/figures/Figure2_scRNA_Landscape.tiff", width = 17.5, height = 13.5, units = "in", res = 1000, compression = "lzw"); print(fig2_final); dev.off()
-ggsave("results/figures/Figure2_scRNA_Landscape_Preview.pdf", plot = fig2_final, width = 17.5, height = 13.5)
-agg_png("results/figures/Figure2_Word.png", width = 17.5, height = 13.5, units = "in", res = 300); print(fig2_final); dev.off()
+fig2_zoom <- (pA | pB) / (pC | pD) + plot_layout(heights = c(1, 1.12), widths = c(1, 1.2))
+agg_tiff("results/figures/Figure2_scRNA_Landscape.tiff", width = 14, height = 11, units = "in", res = 1000, compression = "lzw"); print(fig2_zoom); dev.off()
+ggsave("results/figures/Figure2_scRNA_Landscape_Preview.pdf", plot = fig2_zoom, width = 14, height = 11)
+agg_png("results/figures/Figure2_Word.png", width = 14, height = 11, units = "in", res = 300); print(fig2_zoom); dev.off()
 tab1 <- read.csv("results/tables/Table1_HER2_ER_Cohort_CellCounts.csv", row.names = 1, check.names = FALSE)
 full_s1 <- read.csv("results/tables/TableS1_Full_Cohort_ER_HER2_Screening.csv")
 
@@ -85,6 +85,7 @@ tabs1_clean <- data.frame(
 )
 
 doc <- read_docx()
+doc <- body_set_default_section(doc, prop_section(page_margins = page_mar(top = 0.6, bottom = 0.6, left = 0.6, right = 0.6)))
 doc <- body_add_par(doc, "Manuscript Draft - Step 1: Verified HER2+/ER+ scRNA-seq Cohort & TME Atlas", style = "heading 1")
 doc <- body_add_par(doc, "2. Materials and Methods", style = "heading 2")
 doc <- body_add_par(doc, "2.1 Single-Cell RNA-Sequencing Data Acquisition and Stringent HER2+/ER+ Cohort Curation", style = "heading 3")
@@ -115,8 +116,8 @@ fts1 <- bold(fts1, part = "header")
 doc <- body_add_flextable(doc, fts1)
 
 doc <- body_add_par(doc, "Figure 2", style = "heading 3")
-doc <- body_add_img(doc, src = "results/figures/Figure2_Word.png", width = 6.5, height = 5.01)
+doc <- body_add_img(doc, src = "results/figures/Figure2_Word.png", width = 7.25, height = 5.7)
 doc <- body_add_par(doc, "Figure 2. Single-cell transcriptomic landscape of verified HER2+/ER+ primary breast cancer (n = 5 tumors; 36,118 cells). (A) Horizontal bar chart showing the number of high-quality singlets retained per patient specimen across GSE161529 and GSE176078 following quality control and DoubletFinder filtering. (B) Harmony-integrated UMAP projection of 36,118 single cells color-coded and directly labeled across eight distinct cell lineages. (C) Bubble dot plot displaying average normalized expression (color gradient) and percentage of expressing cells (dot size) for canonical lineage markers, ERBB2, and ESR1. (D) Stacked bar chart illustrating relative cellular proportions (%) with explicit lineage legend across all five HER2+/ER+ tumors ordered consistently with Panel A.", style = "Normal")
 
 print(doc, target = "manuscript_drafts/Step1_Methods_Results_Figure2.docx")
-message("=== ALL UPDATED! File size: ", file.info("manuscript_drafts/Step1_Methods_Results_Figure2.docx")$size, " bytes ===")
+message("=== Figure 2 enlarged to full 7.25-in page width and synced! ===")
