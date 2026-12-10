@@ -17,24 +17,38 @@ tabs1_clean <- data.frame(
   `Epithelial Cells` = full_s1$Epi_Cells, `ESR1+ (%)` = full_s1$ESR1_Pos_Pct,
   `ERBB2+ (%)` = full_s1$ERBB2_Pos_Pct, `Cohort Status` = full_s1$Status, check.names = FALSE
 )
-
 doc <- read_docx()
-doc <- body_add_par(doc, "Manuscript Draft — Step 1: Verified HER2+/ER+ scRNA-seq Cohort & TME Atlas", style = "heading 1")
+doc <- body_add_par(doc, "Manuscript Draft - Step 1: Verified HER2+/ER+ scRNA-seq Cohort & TME Atlas", style = "heading 1")
 doc <- body_add_par(doc, "2. Materials and Methods", style = "heading 2")
 doc <- body_add_par(doc, "2.1 Single-Cell RNA-Sequencing Data Acquisition and Stringent HER2+/ER+ Cohort Curation", style = "heading 3")
 doc <- body_add_par(doc, "Publicly available single-cell RNA-sequencing (scRNA-seq) datasets of primary human breast carcinomas were retrieved from the Gene Expression Omnibus (GEO) repository under accession numbers GSE176078 (Wu et al., 2021) and GSE161529 (Pal et al., 2021). To ensure strict molecular fidelity to the double-positive (HER2+/ER+, Luminal B-like HER2-enriched) breast cancer subtype and eliminate confounding transcriptional profiles from HER2+/ER- or triple-negative tumors, we implemented a unified two-tier clinical and single-cell receptor verification pipeline across all eight candidate HER2-positive primary breast tumor specimens (n = 2 clinically annotated HER2+/ER+ specimens from GSE176078 and n = 6 treatment-naive HER2-enriched specimens from GSE161529; Supplementary Table S1). For each candidate specimen, epithelial compartments (EPCAM+ or KRT18+ cells) were evaluated at single-cell resolution, retaining exclusively tumors exhibiting clinical HER2+/ER+ annotation or robust epithelial co-expression of estrogen receptor alpha (ESR1 positivity in >=5.0% of epithelial cells) and human epidermal growth factor receptor 2 (ERBB2 positivity in >=10.0% of epithelial cells).", style = "Normal")
+
 doc <- body_add_par(doc, "2.2 Quality Control, Doublet Removal, Batch Integration, and Lineage Annotation", style = "heading 3")
 doc <- body_add_par(doc, "All scRNA-seq preprocessing and integrative analyses were executed in R (v4.5.1) using Seurat (v5). Low-quality cells were filtered out based on detected gene counts (nFeature_RNA < 200 or > 7,500), unique molecular identifier counts (nCount_RNA < 500), or mitochondrial transcript proportions (percent.mt >= 20%). Potential heterotypic doublets were predicted and removed independently within each tumor specimen using DoubletFinder (v2.0.6) assuming a 6% expected doublet formation rate (pN = 0.25, pK = 0.09, top 15 principal components). Filtered singlet objects across the five verified HER2+/ER+ tumors were merged, log-normalized (NormalizeData), and scaled across the top 2,500 highly variable features while regressing out percent.mt. Inter-patient technical batch effects were harmonized using Harmony (RunHarmony, grouped by sample_id), followed by Uniform Manifold Approximation and Projection (RunUMAP, top 25 Harmony dimensions) and shared nearest-neighbor (SNN) graph-based clustering (FindNeighbors and FindClusters, resolution = 0.6). Eight distinct cellular compartments within the tumor microenvironment (TME) were annotated using canonical lineage markers: Epithelial cells (EPCAM, KRT8, KRT18, KRT19, ERBB2, ESR1), T cells (CD3D, CD3E, CD8A, CD4, IL7R), NK cells (NKG7, GNLY, KLRD1, NCAM1, CD3D-), B cells (MS4A1, CD79A, CD19), Plasma cells (MZB1, JCHAIN, IGHG1, XBP1), Myeloid cells (CD68, LYZ, AIF1, C1QA, FCGR3A), Fibroblasts (COL1A1, COL1A2, DCN, ACTA2, FAP), and Endothelial cells (PECAM1, VWF, PLVAP, CLDN5).", style = "Normal")
+doc <- body_add_par(doc, "3. Results", style = "heading 2")
+doc <- body_add_par(doc, "3.1 Single-Cell Transcriptomic Atlas and Cellular Architecture of Verified HER2+/ER+ Primary Breast Tumors", style = "heading 3")
+doc <- body_add_par(doc, "To establish a high-confidence single-cell transcriptomic reference of double-positive (HER2+/ER+) breast cancer free from ER-negative or triple-negative subtype contamination, we systematically evaluated eight candidate HER2-positive primary breast tumors across GSE176078 (n = 2) and GSE161529 (n = 6) (Supplementary Table S1). In GSE176078, both clinically verified HER2+/ER+ specimens—GSM5354513 (CID3586; epithelial ESR1+: 4.37%, ERBB2+: 15.59%) and GSM5354521 (CID4066; epithelial ESR1+: 14.22%, ERBB2+: 75.93%)—were confirmed and retained. In GSE161529, single-cell epithelial receptor profiling across the six HER2-enriched tumors identified three specimens demonstrating robust co-expression of ESR1 and ERBB2: GSM4909289 (ESR1+: 39.73%, ERBB2+: 83.82%), GSM4909293 (ESR1+: 75.10%, ERBB2+: 86.62%), and GSM4909294 (ESR1+: 7.81%, ERBB2+: 67.17%), whereas three ER-low tumors (GSM4909290, GSM4909291, and GSM4909292; ESR1+ < 2.5%) were excluded.", style = "Normal")
 
-doc  theme_booktabs() |> autofit() |> bold(part = "header") |> bold(i = nrow(tab1_clean), part = "body") |> hline(i = nrow(tab1_clean) - 1, border = officer::fp_border(color = "black", width = 1))
+doc <- body_add_par(doc, "Following stringent quality control filtering and DoubletFinder singlet selection across all five verified HER2+/ER+ primary tumors, a total of 36,118 high-quality single cells were retained for downstream analysis, with patient-level yields comprising 16,277 cells in GSM4909294, 5,775 cells in GSM5354513, 4,979 cells in GSM5354521, 4,951 cells in GSM4909293, and 4,136 cells in GSM4909289 (Figure 2A; Table 1). Harmony batch integration effectively harmonized inter-patient technical variability while preserving biological lineage segregation across eight major tumor microenvironment (TME) compartments (Figure 2B): epithelial cells (n = 13,282; 36.77%), T cells (n = 13,079; 36.21%), fibroblasts (n = 2,832; 7.84%), B cells (n = 2,367; 6.55%), myeloid cells (n = 1,590; 4.40%), NK cells (n = 1,295; 3.59%), endothelial cells (n = 968; 2.68%), and plasma cells (n = 705; 1.95%). Bubble dot-plot analysis of canonical lineage markers confirmed sharp cell-type specificity across all eight annotated clusters, with epithelial cells exhibiting strong co-expression of EPCAM, KRT18, ERBB2, and ESR1, validating their double-positive molecular identity (Figure 2C). Furthermore, patient-stratified compositional profiling across all five tumors highlighted pronounced inter-tumoral heterogeneity in malignant epithelial dominance (ranging from 9.18% in GSM5354521 to 76.81% in GSM4909289) versus adaptive lymphoid, innate immune, and stromal infiltration (Figure 2D).", style = "Normal")
+
+doc <- body_add_par(doc, "Table 1. Cellular composition across eight distinct cell lineages in verified HER2+/ER+ primary breast tumor specimens (n = 5).", style = "heading 3")
+ft1 <- flextable(tab1_clean)
+ft1 <- theme_booktabs(ft1)
+ft1 <- autofit(ft1)
+ft1 <- bold(ft1, part = "header")
+ft1 <- bold(ft1, i = nrow(tab1_clean), part = "body")
 doc <- body_add_flextable(doc, ft1)
 
 doc <- body_add_par(doc, "Supplementary Table S1. Clinical and single-cell epithelial ESR1 and ERBB2 receptor screening across all candidate HER2-positive breast tumors in GSE176078 and GSE161529 (n = 8).", style = "heading 3")
-doc <- body_add_flextable(doc, flextable(tabs1_clean) |> theme_booktabs() |> autofit() |> bold(part = "header"))
+fts1 <- flextable(tabs1_clean)
+fts1 <- theme_booktabs(fts1)
+fts1 <- autofit(fts1)
+fts1 <- bold(fts1, part = "header")
+doc <- body_add_flextable(doc, fts1)
 
 doc <- body_add_par(doc, "Figure 2", style = "heading 3")
 if (file.exists("results/figures/Figure2_Word.png")) doc <- body_add_img(doc, src = "results/figures/Figure2_Word.png", width = 6.5, height = 5.16)
 doc <- body_add_par(doc, "Figure 2. Single-cell transcriptomic landscape of verified HER2+/ER+ primary breast cancer (n = 5 tumors; 36,118 cells). (A) Horizontal bar chart showing the number of high-quality singlets retained per patient specimen across GSE161529 and GSE176078 following quality control and DoubletFinder filtering. (B) Harmony-integrated UMAP projection of 36,118 single cells color-coded and directly labeled across eight distinct cell lineages. (C) Bubble dot plot displaying average normalized expression (color gradient) and percentage of expressing cells (dot size) for canonical lineage markers, ERBB2, and ESR1. (D) Stacked bar chart illustrating relative cellular proportions (%) across all five HER2+/ER+ tumors ordered consistently with Panel A.", style = "Normal")
 
 print(doc, target = "manuscript_drafts/Step1_Methods_Results_Figure2.docx")
-message("=== SUCCESS! File size updated ===")
+message("=== DONE! File size: ", file.info("manuscript_drafts/Step1_Methods_Results_Figure2.docx")$size, " bytes ===")
