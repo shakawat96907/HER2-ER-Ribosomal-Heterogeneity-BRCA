@@ -50,7 +50,7 @@ pC <- DotPlot(merged, features = dot_genes, group.by = "CellType_Clean", cols = 
   labs(title = "C. Canonical Lineage & Receptor Markers", x = "Marker Genes", y = "Cell Lineage") +
   pub_theme + theme(axis.text.x = element_text(angle = 45, hjust = 1, vjust = 1, face = "italic", size = 11.5), panel.border = element_rect(color = "black", fill = NA, linewidth = 0.8), legend.position = "right")
 
-# Panel D: Narrower bars (width = 0.42) so ALL non-zero percentages fit cleanly with zero overlap
+# Panel D: Wide bars (0.62) + Exact ordered percentages inside bars (>= 3.5%) & clean callouts (< 3.5%)
 df_prop <- merged@meta.data |>
   count(sample_id, CellType_Clean) |>
   group_by(sample_id) |>
@@ -62,15 +62,15 @@ df_prop <- merged@meta.data |>
   )
 
 pD <- ggplot(df_prop, aes(x = sample_id, y = Pct, fill = CellType_Clean)) +
-  geom_col(width = 0.42, color = "black", linewidth = 0.5) +
-  geom_text(data = subset(df_prop, Pct >= 5.0),
+  geom_col(width = 0.62, color = "black", linewidth = 0.55) +
+  geom_text(data = subset(df_prop, Pct >= 3.5),
             aes(y = ypos, label = lbl), size = 3.6, fontface = "plain", color = "black") +
-  geom_text_repel(data = subset(df_prop, Pct > 0 & Pct < 5.0),
-                  aes(x = as.numeric(sample_id) + 0.21, y = ypos, label = lbl),
-                  size = 3.1, fontface = "plain", color = "black",
-                  direction = "y", nudge_x = 0.16, hjust = 0,
+  geom_text_repel(data = subset(df_prop, Pct > 0 & Pct < 3.5),
+                  aes(x = as.numeric(sample_id) + 0.31, y = ypos, label = lbl),
+                  size = 3.0, fontface = "plain", color = "black",
+                  direction = "y", nudge_x = 0.08, hjust = 0,
                   segment.size = 0.35, segment.color = "grey35",
-                  min.segment.length = 0, box.padding = 0.08, point.padding = 0,
+                  min.segment.length = 0, box.padding = 0.06, point.padding = 0,
                   max.overlaps = 50) +
   scale_fill_manual(values = pal_cells, name = "Cell Lineage") +
   scale_y_continuous(expand = c(0, 0), limits = c(0, 101)) +
@@ -78,9 +78,9 @@ pD <- ggplot(df_prop, aes(x = sample_id, y = Pct, fill = CellType_Clean)) +
   pub_theme + theme(axis.text.x = element_text(angle = 30, hjust = 1, vjust = 1, size = 11.5), legend.position = "right", legend.key.size = unit(0.5, "cm"))
 
 fig2_clean <- (pA | pB) / (pC | pD) + plot_layout(heights = c(1.05, 1.15), widths = c(1, 1.25))
-agg_tiff("results/figures/Figure2_scRNA_Landscape.tiff", width = 15, height = 11.8, units = "in", res = 1000, compression = "lzw"); print(fig2_clean); dev.off()
-ggsave("results/figures/Figure2_scRNA_Landscape_Preview.pdf", plot = fig2_clean, width = 15, height = 11.8)
-agg_png("results/figures/Figure2_Word.png", width = 15, height = 11.8, units = "in", res = 300); print(fig2_clean); dev.off()
+agg_tiff("results/figures/Figure2_scRNA_Landscape.tiff", width = 15.5, height = 12, units = "in", res = 1000, compression = "lzw"); print(fig2_clean); dev.off()
+ggsave("results/figures/Figure2_scRNA_Landscape_Preview.pdf", plot = fig2_clean, width = 15.5, height = 12)
+agg_png("results/figures/Figure2_Word.png", width = 15.5, height = 12, units = "in", res = 300); print(fig2_clean); dev.off()
 tab1 <- read.csv("results/tables/Table1_HER2_ER_Cohort_CellCounts.csv", row.names = 1, check.names = FALSE)
 full_s1 <- read.csv("results/tables/TableS1_Full_Cohort_ER_HER2_Screening.csv")
 
@@ -129,8 +129,8 @@ fts1 <- bold(fts1, part = "header")
 doc <- body_add_flextable(doc, fts1)
 
 doc <- body_add_par(doc, "Figure 2", style = "heading 3")
-doc <- body_add_img(doc, src = "results/figures/Figure2_Word.png", width = 7.25, height = 5.7)
+doc <- body_add_img(doc, src = "results/figures/Figure2_Word.png", width = 7.25, height = 5.61)
 doc <- body_add_par(doc, "Figure 2. Single-cell transcriptomic landscape of verified HER2+/ER+ primary breast cancer (n = 5 tumors; 36,118 cells). (A) Horizontal bar chart showing the number of high-quality singlets retained per patient specimen across GSE161529 and GSE176078 following quality control and DoubletFinder filtering. (B) Harmony-integrated UMAP projection of 36,118 single cells color-coded and directly labeled across eight distinct cell lineages. (C) Bubble dot plot displaying average normalized expression (color gradient) and percentage of expressing cells (dot size) for canonical lineage markers, ERBB2, and ESR1. (D) Stacked bar chart illustrating all relative cellular proportions (%) with explicit lineage legend across all five HER2+/ER+ tumors ordered consistently with Panel A.", style = "Normal")
 
 print(doc, target = "manuscript_drafts/Step1_Methods_Results_Figure2.docx")
-message("=== All percentages restored cleanly in Figure 2D, Word updated, and syncing! ===")
+message("=== Figure 2D wide bars & exact percentages synced to Word and GitHub! ===")
