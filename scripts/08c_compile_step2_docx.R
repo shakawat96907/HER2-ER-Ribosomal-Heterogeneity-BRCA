@@ -40,7 +40,10 @@ doc <- body_add_par(doc, "Table 2. CopyKAT aneuploidy classification and ribosom
 ft2 <- flextable(tab2_clean) |> theme_booktabs() |> autofit() |> bold(part = "header") |> bold(i = nrow(tab2_clean), part = "body")
 doc <- body_add_flextable(doc, ft2)
 
-doc <- body_add_par(doc, "Supplementary Table S4. Wilcoxon comparison of ERBB2, ESR1, MKI67, and MYC expression between Ribo-High and Ribo-Low malignant cells.", style = "heading 3")
+doc <- body_add_par(doc, "Supplementary Table Legends & Footnotes", style = "heading 3")
+doc <- body_add_par(doc, "Supplementary Table S2. Differentially expressed genes (DEGs) between CopyKAT-defined aneuploid malignant tumor cells (n = 7,372) and diploid normal epithelial cells (n = 5,910) across verified HER2+/ER+ breast tumors. Footnote: Differential expression was performed using the two-sided Wilcoxon rank-sum test (FindMarkers, min.pct >= 0.25, |log2FC| > 0.25). Abbreviations: avg_log2FC, average log2 fold change; pct.1, percentage of malignant cells expressing the gene; pct.2, percentage of normal epithelial cells expressing the gene.", style = "Normal")
+doc <- body_add_par(doc, "Supplementary Table S3. Top 20 enriched Gene Ontology Biological Process (GO-BP) pathways among upregulated genes in CopyKAT-defined malignant epithelial cells. Footnote: Over-representation enrichment analysis was conducted using clusterProfiler (org.Hs.eg.db, pvalueCutoff < 0.05) with Benjamini-Hochberg (BH) correction. Abbreviations: BH, Benjamini-Hochberg; GeneRatio, proportion of upregulated DEGs mapped to the GO term; BgRatio, background proportion of genes annotated to the term.", style = "Normal")
+doc <- body_add_par(doc, "Supplementary Table S4. Comparison of key receptor and oncogenic transcript expression between Ribo-High (n = 3,687) and Ribo-Low (n = 3,685) malignant cells. Footnote: Expression values represent log-normalized UMI counts; p-values derived from two-sided Wilcoxon rank-sum tests. Abbreviations: ERBB2, erb-b2 receptor tyrosine kinase 2 (HER2); ESR1, estrogen receptor 1 (ER-alpha); MKI67, marker of proliferation Ki-67; MYC, MYC proto-oncogene.", style = "Normal")
 doc <- body_add_flextable(doc, flextable(tabs4) |> theme_booktabs() |> autofit() |> bold(part = "header"))
 
 doc <- body_add_par(doc, "Figure 3", style = "heading 3")
@@ -48,4 +51,4 @@ doc <- body_add_img(doc, src = "results/figures/Figure3_Word.png", width = 7.25,
 doc <- body_add_par(doc, "Figure 3. Single-cell copy-number inference and ribosomal biogenesis heterogeneity in HER2+/ER+ breast cancer (n = 13,282 epithelial cells). (A) UMAP projection of epithelial cells stratified by CopyKAT aneuploidy status and AUCell ribosomal activity into Ribo-High Malignant (n = 3,687), Ribo-Low Malignant (n = 3,685), and Normal Epithelial (n = 5,910) states. (B) Stacked bar chart showing patient-level proportions (%) of epithelial subpopulations across all five tumors. (C) Continuous AUCell ribosomal biogenesis score projected onto the epithelial UMAP manifold. (D) Violin and box plots comparing log-normalized expression of ERBB2, ESR1, MKI67, and MYC between Ribo-High and Ribo-Low malignant cells (two-sided Wilcoxon rank-sum test; ****p < 0.0001; ns, not significant).", style = "Normal")
 
 print(doc, target = "manuscript_drafts/Step2_Methods_Results_Figure3.docx")
-message("=== Step 2 MS Word Draft Saved! ===")
+message("=== Supplementary Table S2-S4 Captions & Footnotes Synced! ===")
