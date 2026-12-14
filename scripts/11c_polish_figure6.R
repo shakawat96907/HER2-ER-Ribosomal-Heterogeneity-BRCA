@@ -25,6 +25,8 @@ p6A <- ggplot(umap_df, aes(x = UMAP_1, y = UMAP_2, color = Ribo_Subtype)) +
             arrow = arrow(length = unit(0.38, "cm"), type = "closed")) +
   geom_point(data = start_pt, aes(x = UMAP_1, y = UMAP_2), shape = 21, fill = "#1F77B4", color = "white", size = 5.5, stroke = 1.6, inherit.aes = FALSE) +
   geom_point(data = end_pt, aes(x = UMAP_1, y = UMAP_2), shape = 21, fill = "#D62728", color = "white", size = 5.5, stroke = 1.6, inherit.aes = FALSE) +
+  geom_label(data = start_pt, aes(x = UMAP_1 - 2.2, y = UMAP_2 + 2.8, label = "Start (Ribo-Low)"), fill = "white", color = "#1F77B4", size = 4.0, label.size = 0.4, inherit.aes = FALSE) +
+  geom_label(data = end_pt, aes(x = UMAP_1 - 3.5, y = UMAP_2 - 0.5, label = "End (Ribo-High)"), fill = "white", color = "#D62728", size = 4.0, label.size = 0.4, inherit.aes = FALSE) +
   scale_color_manual(values = c("Ribo-High Malignant" = "#D62728", "Ribo-Low Malignant" = "#1F77B4"), name = NULL) +
   guides(color = guide_legend(override.aes = list(size = 5))) +
   labs(title = "A. Malignant Evolutionary Trajectory (n = 7,372)", x = "UMAP Dimension 1", y = "UMAP Dimension 2") +
@@ -71,4 +73,4 @@ fig6 <- (p6A | p6B) / (p6C | p6D) + plot_layout(heights = c(1.05, 1.05))
 agg_tiff("results/figures/Figure6_Pseudotime_Trajectory.tiff", width = 16.5, height = 12, units = "in", res = 1000, compression = "lzw"); print(fig6); dev.off()
 ggsave("results/figures/Figure6_Pseudotime_Trajectory_Preview.pdf", plot = fig6, width = 16.5, height = 12)
 agg_png("results/figures/Figure6_Word.png", width = 16.5, height = 12, units = "in", res = 300); print(fig6); dev.off()
-message("=== FIGURE 6 ENLARGED & CLEANED! ===")
+message("=== FIGURE 6 PANEL A START/END LABELED! ===")
