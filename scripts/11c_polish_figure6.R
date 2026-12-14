@@ -40,8 +40,8 @@ p6B <- ggplot(umap_df, aes(x = UMAP_1, y = UMAP_2, color = Pseudotime)) +
             arrow = arrow(length = unit(0.32, "cm"), type = "closed")) +
   geom_point(data = start_pt, aes(x = UMAP_1, y = UMAP_2), shape = 21, fill = "black", color = "white", size = 5, stroke = 1.5, inherit.aes = FALSE) +
   geom_point(data = end_pt, aes(x = UMAP_1, y = UMAP_2), shape = 21, fill = "#FCA50A", color = "black", size = 5, stroke = 1.5, inherit.aes = FALSE) +
-  geom_label(data = start_pt, aes(x = UMAP_1 - 2.2, y = UMAP_2 + 2.8, label = "Root (t = 0.0)"), fill = "white", color = "black", size = 4.0, label.size = 0.4, inherit.aes = FALSE) +
-  geom_label(data = end_pt, aes(x = UMAP_1 - 3.8, y = UMAP_2 - 0.5, label = "Terminal (t = 48.2)"), fill = "white", color = "#B5367A", size = 4.0, label.size = 0.4, inherit.aes = FALSE) +
+  geom_label(data = start_pt, aes(x = UMAP_1 - 2.2, y = UMAP_2 + 2.8, label = "Origin (PT = 0.0)"), fill = "white", color = "black", size = 4.0, label.size = 0.4, inherit.aes = FALSE) +
+  geom_label(data = end_pt, aes(x = UMAP_1 - 3.8, y = UMAP_2 - 0.5, label = "Terminal (PT = 48.2)"), fill = "white", color = "#B5367A", size = 4.0, label.size = 0.4, inherit.aes = FALSE) +
   scale_color_viridis_c(option = "inferno", name = "Pseudotime") +
   labs(title = "B. Single-Cell Pseudotime Progression", x = "UMAP Dimension 1", y = "UMAP Dimension 2") +
   pub_theme + theme(legend.key.height = unit(0.9, "cm"))
