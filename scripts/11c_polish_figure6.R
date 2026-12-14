@@ -32,10 +32,16 @@ p6A <- ggplot(umap_df, aes(x = UMAP_1, y = UMAP_2, color = Ribo_Subtype)) +
   labs(title = "A. Malignant Evolutionary Trajectory (n = 7,372)", x = "UMAP Dimension 1", y = "UMAP Dimension 2") +
   pub_theme + theme(legend.position = "top")
 
+# Panel B: High-contrast outlined trajectory + Root/Terminal time labels
 p6B <- ggplot(umap_df, aes(x = UMAP_1, y = UMAP_2, color = Pseudotime)) +
   geom_point(size = 0.55, alpha = 0.85) +
-  geom_path(data = curve_df, aes(x = UMAP_1, y = UMAP_2), color = "white", linewidth = 1.4, inherit.aes = FALSE,
+  geom_path(data = curve_df, aes(x = UMAP_1, y = UMAP_2), color = "black", linewidth = 2.4, inherit.aes = FALSE) +
+  geom_path(data = curve_df, aes(x = UMAP_1, y = UMAP_2), color = "white", linewidth = 1.3, inherit.aes = FALSE,
             arrow = arrow(length = unit(0.32, "cm"), type = "closed")) +
+  geom_point(data = start_pt, aes(x = UMAP_1, y = UMAP_2), shape = 21, fill = "black", color = "white", size = 5, stroke = 1.5, inherit.aes = FALSE) +
+  geom_point(data = end_pt, aes(x = UMAP_1, y = UMAP_2), shape = 21, fill = "#FCA50A", color = "black", size = 5, stroke = 1.5, inherit.aes = FALSE) +
+  geom_label(data = start_pt, aes(x = UMAP_1 - 2.2, y = UMAP_2 + 2.8, label = "Root (t = 0.0)"), fill = "white", color = "black", size = 4.0, label.size = 0.4, inherit.aes = FALSE) +
+  geom_label(data = end_pt, aes(x = UMAP_1 - 3.8, y = UMAP_2 - 0.5, label = "Terminal (t = 48.2)"), fill = "white", color = "#B5367A", size = 4.0, label.size = 0.4, inherit.aes = FALSE) +
   scale_color_viridis_c(option = "inferno", name = "Pseudotime") +
   labs(title = "B. Single-Cell Pseudotime Progression", x = "UMAP Dimension 1", y = "UMAP Dimension 2") +
   pub_theme + theme(legend.key.height = unit(0.9, "cm"))
@@ -73,4 +79,4 @@ fig6 <- (p6A | p6B) / (p6C | p6D) + plot_layout(heights = c(1.05, 1.05))
 agg_tiff("results/figures/Figure6_Pseudotime_Trajectory.tiff", width = 16.5, height = 12, units = "in", res = 1000, compression = "lzw"); print(fig6); dev.off()
 ggsave("results/figures/Figure6_Pseudotime_Trajectory_Preview.pdf", plot = fig6, width = 16.5, height = 12)
 agg_png("results/figures/Figure6_Word.png", width = 16.5, height = 12, units = "in", res = 300); print(fig6); dev.off()
-message("=== FIGURE 6 PANEL A START/END LABELED! ===")
+message("=== FIGURE 6 ALL 4 PANELS (A, B, C, D) PERFECTED! ===")
