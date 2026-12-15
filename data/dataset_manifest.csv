@@ -1,0 +1,7 @@
+﻿Dataset_Role,GEO_Accession,Platform,Modality,Verified_HER2_ER_Samples,Verified_Cells_or_Patients,Analytical_Modules
+Discovery scRNA-seq 1,GSE176078,Illumina NextSeq 500 (10x Genomics),Single-Cell RNA-seq,4 primary tumors,23234 cells,Modules 01-05
+Discovery scRNA-seq 2,GSE161529,Illumina NextSeq 500 (10x Genomics),Single-Cell RNA-seq,1 primary tumor,12884 cells,Modules 01-05
+External Validation scRNA-seq,GSE180286,Illumina NovaSeq 6000 (10x Genomics),Single-Cell RNA-seq,1 primary tumor (GSM5457202),4361 epithelial cells,Module 06
+Clinical Bulk Validation 1,GSE20685,Affymetrix Human Genome U133 Plus 2.0 (GPL570),Microarray Transcriptomics,47 HER2+/ER+ patients,47 patients (12 events),Modules 07-09
+Clinical Bulk Validation 2,GSE1456,Affymetrix Human Genome U133A (GPL96),Microarray Transcriptomics,40 HER2+/ER+ patients,40 patients (7 events),Modules 07-09
+Clinical Bulk Validation 3,GSE25066,Affymetrix Human Genome U133A (GPL96),Microarray Transcriptomics,136 HER2+/ER+ patients,136 patients (13 events),Modules 07-09
