@@ -1,6 +1,6 @@
 suppressPackageStartupMessages({
   library(dplyr); library(tidyr); library(ggplot2); library(patchwork)
-  library(ggpubr); library(ragg); library(officer); library(flextable)
+  library(ggpubr); library(ragg)
 })
 
 res8 <- readRDS("results/rds/08_immune_drug_sensitivity.rds")
@@ -23,22 +23,25 @@ pub_theme <- theme_classic(base_size = 18.5) +
         axis.ticks = element_line(linewidth = 1.0, color = "black"),
         plot.margin = margin(t = 16, r = 16, b = 12, l = 12))
 
+# Panel A: Crystal-clear Lollipop Plot with exact Diff AND exact p-value on every cell type
 imm_plot <- imm_stats |>
-  mutate(Sig = ifelse(P_value < 0.05, "Significant (p < 0.05)", "Not Significant (p >= 0.05)"),
-         Stars = ifelse(P_value < 0.01, "**", ifelse(P_value < 0.05, "*", "")),
-         Val_Label = sprintf("%+.3f%s", Diff, Stars))
+  mutate(Status = ifelse(P_value < 0.05, "Depleted (p < 0.05)",
+                  ifelse(Diff < 0, "Depleted (ns)", "Enriched (ns)")),
+         Full_Label = ifelse(P_value < 0.05,
+                             sprintf("%+.3f (p=%.3f)*", Diff, P_value),
+                             sprintf("%+.3f (p=%.2f)", Diff, P_value)),
+         NegLogP = -log10(P_value))
 
-p8A <- ggplot(imm_plot, aes(x = reorder(Immune_Cell, Diff), y = Diff, fill = Sig)) +
-  geom_col(width = 0.68, color = "black", linewidth = 0.55) +
-  geom_hline(yintercept = 0, linewidth = 0.9, color = "black") +
-  geom_text(aes(label = Val_Label, hjust = ifelse(Diff >= 0, -0.10, 1.10)), size = 4.8, color = "black") +
-  annotate("text", x = 12.8, y = -0.075, label = "<- Depleted in High-Risk", size = 4.6, color = "#B2182B") +
-  annotate("text", x = 12.8, y =  0.065, label = "Enriched in High-Risk ->", size = 4.6, color = "#2166AC") +
+p8A <- ggplot(imm_plot, aes(x = reorder(Immune_Cell, Diff), y = Diff, color = Status)) +
+  geom_hline(yintercept = 0, linetype = "dashed", linewidth = 0.9, color = "grey40") +
+  geom_segment(aes(xend = Immune_Cell, y = 0, yend = Diff), linewidth = 1.3) +
+  geom_point(aes(size = NegLogP)) +
+  geom_text(aes(label = Full_Label, hjust = ifelse(Diff >= 0, -0.10, 1.10)), size = 4.3, color = "black") +
   coord_flip(clip = "off") +
-  scale_x_discrete(expand = expansion(add = c(0.6, 1.2))) +
-  scale_y_continuous(limits = c(-0.155, 0.135)) +
-  scale_fill_manual(values = c("Significant (p < 0.05)" = "#D62728", "Not Significant (p >= 0.05)" = "#A6A6A6"), name = NULL) +
-  labs(title = "A. TME Immune Infiltration Shift (High vs. Low Risk)", x = NULL, y = "Mean ssGSEA Score Difference") +
+  scale_y_continuous(limits = c(-0.21, 0.175), breaks = c(-0.1, 0, 0.1)) +
+  scale_size_continuous(range = c(4, 8), guide = "none") +
+  scale_color_manual(values = c("Depleted (p < 0.05)" = "#D62728", "Depleted (ns)" = "#7F7F7F", "Enriched (ns)" = "#377EB8"), name = NULL) +
+  labs(title = "A. TME Immune Infiltration Shift (High vs. Low Risk)", x = NULL, y = "Mean ssGSEA Difference (High - Low Risk)") +
   pub_theme + theme(legend.position = "top")
 
 icp_genes <- icp_stats$Gene
@@ -70,8 +73,8 @@ p8D <- ggplot(cor_long, aes(x = Risk_Score, y = IC50, color = Drug)) +
   labs(title = "D. Risk Score vs. Drug IC50 Correlation", x = "Ribosomal-Deficiency Risk Score", y = "Estimated Relative IC50") +
   pub_theme + theme(legend.position = "top")
 
-fig8 <- (p8A | p8B) / (p8C | p8D) + plot_layout(heights = c(1.08, 1.05), widths = c(1.08, 1.15))
+fig8 <- (p8A | p8B) / (p8C | p8D) + plot_layout(heights = c(1.08, 1.05), widths = c(1.12, 1.15))
 agg_tiff("results/figures/Figure8_Immune_Drug_Sensitivity.tiff", width = 16.5, height = 12, units = "in", res = 1000, compression = "lzw"); print(fig8); dev.off()
 ggsave("results/figures/Figure8_Immune_Drug_Sensitivity_Preview.pdf", plot = fig8, width = 16.5, height = 12)
 agg_png("results/figures/Figure8_Word.png", width = 16.5, height = 12, units = "in", res = 300); print(fig8); dev.off()
-message("=== BIG-FONT FIGURE 8 RENDERED! ===")
+message("=== CRYSTAL-CLEAR LOLLIPOP FIGURE 8A UPDATED! ===")
