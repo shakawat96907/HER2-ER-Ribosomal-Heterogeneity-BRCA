@@ -12,3 +12,5 @@ results/rds/
 data/
 *.tiff
 *.rds
+
+*_Word.png
