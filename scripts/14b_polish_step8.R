@@ -47,8 +47,8 @@ p8A <- ggplot(imm_plot, aes(x = reorder(Immune_Cell, Diff), y = Diff, color = St
 icp_genes <- icp_stats$Gene
 icp_long <- as.data.frame(t(merged_expr[icp_genes, ])) |> mutate(Risk_Group = merged_meta$Risk_Group) |> pivot_longer(cols = all_of(icp_genes), names_to = "Gene", values_to = "Z_Expr")
 p8B <- ggplot(icp_long, aes(x = Gene, y = Z_Expr, fill = Risk_Group)) +
-  geom_boxplot(outlier.shape = NA, width = 0.68, alpha = 0.85, color = "black", linewidth = 0.55) +
-  stat_compare_means(aes(group = Risk_Group), method = "wilcox.test", label = "p.signif", label.y = 3.1, size = 5.4) +
+  geom_jitter(aes(color = Risk_Group), position = position_jitterdodge(jitter.width = 0.18, dodge.width = 0.72), size = 1.1, alpha = 0.35, show.legend = FALSE) + geom_boxplot(outlier.shape = NA, width = 0.65, alpha = 0.80, color = "black", linewidth = 0.55) + geom_hline(yintercept = 0, linetype = "dashed", color = "grey45", linewidth = 0.7) +
+  stat_compare_means(aes(group = Risk_Group), method = "wilcox.test", label = "p.format", label.y = 3.1, size = 4.2) +
   scale_y_continuous(limits = c(-3.3, 3.8)) +
   scale_fill_manual(values = c("Low-Risk (Ribo-High)" = "#1F77B4", "High-Risk (Ribo-Low)" = "#D62728"), name = NULL) +
   labs(title = "B. Immune Checkpoints & Antigen Presentation", x = NULL, y = "Z-Normalized Expression") +
@@ -56,7 +56,7 @@ p8B <- ggplot(icp_long, aes(x = Gene, y = Z_Expr, fill = Risk_Group)) +
 
 drg_long <- drug_ic50 |> mutate(Risk_Group = merged_meta$Risk_Group) |> pivot_longer(cols = all_of(colnames(drug_ic50)), names_to = "Drug", values_to = "IC50")
 p8C <- ggplot(drg_long, aes(x = Drug, y = IC50, fill = Risk_Group)) +
-  geom_boxplot(outlier.shape = NA, width = 0.68, alpha = 0.85, color = "black", linewidth = 0.55) +
+  geom_jitter(aes(color = Risk_Group), position = position_jitterdodge(jitter.width = 0.18, dodge.width = 0.72), size = 1.1, alpha = 0.35, show.legend = FALSE) + geom_boxplot(outlier.shape = NA, width = 0.65, alpha = 0.80, color = "black", linewidth = 0.55) + geom_hline(yintercept = 0, linetype = "dashed", color = "grey45", linewidth = 0.7) +
   stat_compare_means(aes(group = Risk_Group), method = "wilcox.test", label = "p.signif", label.y = 1.6, size = 5.4) +
   scale_y_continuous(limits = c(-1.8, 2.0)) +
   scale_fill_manual(values = c("Low-Risk (Ribo-High)" = "#1F77B4", "High-Risk (Ribo-Low)" = "#D62728"), name = NULL) +
