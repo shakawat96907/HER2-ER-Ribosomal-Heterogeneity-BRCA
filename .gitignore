@@ -8,3 +8,7 @@ results/rds/
 .Rhistory
 .Rproj.user/
 *.tiff
+
+data/
+*.tiff
+*.rds
