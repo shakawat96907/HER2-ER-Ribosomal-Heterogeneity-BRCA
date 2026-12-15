@@ -63,7 +63,7 @@ p8D <- ggplot(tab6_meta, aes(x = HR, y = Label, color = Is_Pooled)) +
 fig8 <- (p8A | p8B) / (p8C | p8D) + plot_layout(heights = c(1.05, 1.08), widths = c(1.05, 1.15))
 agg_tiff("results/figures/Figure8_MultiCohort_Survival_Meta.tiff", width = 16.5, height = 12, units = "in", res = 1000, compression = "lzw"); print(fig8); dev.off()
 ggsave("results/figures/Figure8_MultiCohort_Survival_Meta_Preview.pdf", plot = fig8, width = 16.5, height = 12)
-agg_png("results/figures/Figure8_Word.png", width = 16.5, height = 12, units = "in", res = 300); print(fig8); dev.off()
+agg_png("results/figures/SuppFigureS1_Word.png", width = 16.5, height = 12, units = "in", res = 300); print(fig8); dev.off()
 
 # Format Three-Line Table 6 & Save Step 7 MS Word Draft
 t6_clean <- tab6_meta |>
@@ -87,8 +87,8 @@ doc <- body_add_par(doc, "To evaluate the clinical prognostic value of our singl
 
 doc <- body_add_par(doc, "3. Results", style = "heading 2")
 doc <- body_add_par(doc, "3.7 Multi-Cohort Survival Meta-Analysis Validates Translational Drivers as Favorable Prognostic Factors", style = "heading 3")
-doc <- body_add_par(doc, "Pooled Cox proportional hazards modeling across all 223 verified HER2+/ER+ patients demonstrated that elevated expression of core translational and ribosomal machinery components conferred significantly reduced mortality/relapse risk (Figure 8A; Supplementary Table S11). Specifically, four core drivers exhibited statistically significant protective associations across the combined cohorts: EEF1A1 (HR = 0.59, 95% CI: 0.40-0.85, p = 0.00527), RPS6 (HR = 0.63, 95% CI: 0.45-0.89, p = 0.00871), RPL36A (HR = 0.72, 95% CI: 0.54-0.96, p = 0.0239), and RPS18 (HR = 0.67, 95% CI: 0.46-0.97, p = 0.0348). Kaplan-Meier survival stratification illustrated consistent separation favoring high expression of EEF1A1 in GSE20685 (HR = 0.30, 95% CI: 0.08-1.12, log-rank p = 0.056; Figure 8B) and RPS6 in GSE25066 (HR = 0.62, 95% CI: 0.20-1.89; Figure 8C).", style = "Normal")
-doc <- body_add_par(doc, "When integrated into a composite Ribosomal-Deficiency Risk Score, fixed-effects meta-analysis across all three independent cohorts confirmed a uniform adverse prognostic trajectory (Figure 8D; Table 6): GSE20685 (n = 47, HR = 2.78, 95% CI: 1.24-6.26, p = 0.0135), GSE1456 (n = 40, HR = 2.08, 95% CI: 0.83-5.21, p = 0.118), and GSE25066 (n = 136, HR = 1.72, 95% CI: 0.85-3.49, p = 0.131), yielding a highly significant pooled hazard ratio of 2.11 (95% CI: 1.33-3.34, p = 0.00152).", style = "Normal")
+doc <- body_add_par(doc, "Pooled Cox proportional hazards modeling across all 223 verified HER2+/ER+ patients demonstrated that elevated expression of core translational and ribosomal machinery components conferred significantly reduced mortality/relapse risk (Supplementary Figure S1A; Supplementary Table S11). Specifically, four core drivers exhibited statistically significant protective associations across the combined cohorts: EEF1A1 (HR = 0.59, 95% CI: 0.40-0.85, p = 0.00527), RPS6 (HR = 0.63, 95% CI: 0.45-0.89, p = 0.00871), RPL36A (HR = 0.72, 95% CI: 0.54-0.96, p = 0.0239), and RPS18 (HR = 0.67, 95% CI: 0.46-0.97, p = 0.0348). Kaplan-Meier survival stratification illustrated consistent separation favoring high expression of EEF1A1 in GSE20685 (HR = 0.30, 95% CI: 0.08-1.12, log-rank p = 0.056; Figure 8B) and RPS6 in GSE25066 (HR = 0.62, 95% CI: 0.20-1.89; Figure 8C).", style = "Normal")
+doc <- body_add_par(doc, "When integrated into a composite Ribosomal-Deficiency Risk Score, fixed-effects meta-analysis across all three independent cohorts confirmed a uniform adverse prognostic trajectory (Supplementary Figure S1D; Table 6): GSE20685 (n = 47, HR = 2.78, 95% CI: 1.24-6.26, p = 0.0135), GSE1456 (n = 40, HR = 2.08, 95% CI: 0.83-5.21, p = 0.118), and GSE25066 (n = 136, HR = 1.72, 95% CI: 0.85-3.49, p = 0.131), yielding a highly significant pooled hazard ratio of 2.11 (95% CI: 1.33-3.34, p = 0.00152).", style = "Normal")
 
 doc <- body_add_fpar(doc, fpar(ftext("Table 6. Multi-cohort Cox proportional hazards meta-analysis of the Ribosomal-Deficiency Risk Score across verified HER2+/ER+ breast cancer cohorts (n = 223).", fp_text(bold = TRUE, font.size = 12, font.family = "Times New Roman"))))
 doc <- body_add_flextable(doc, ft6)
@@ -97,9 +97,9 @@ doc <- body_add_fpar(doc, fpar(ftext("Footnote: ", fp_text(bold = TRUE, italic =
 doc <- body_add_par(doc, "Supplementary Table S11 Legend & Footnote", style = "heading 3")
 doc <- body_add_par(doc, "Supplementary Table S11. Pooled Cox proportional hazards regression for individual ribosomal and translational drivers across 223 HER2+/ER+ breast cancer patients. Footnote: Evaluated on cohort-wise z-score normalized expression using overall/distant relapse-free survival.", style = "Normal")
 
-doc <- body_add_par(doc, "Figure 8", style = "heading 3")
-doc <- body_add_img(doc, src = "results/figures/Figure8_Word.png", width = 7.25, height = 5.27)
-doc <- body_add_par(doc, "Figure 8. Multi-cohort clinical survival validation and meta-analysis of ribosomal biogenesis drivers in HER2+/ER+ breast cancer (n = 223 patients across 3 independent cohorts). (A) Forest plot of pooled univariate Cox hazard ratios (95% CI) for eight core ribosomal and translational genes. (B-C) Kaplan-Meier survival curves stratifying patients by median expression of EEF1A1 in GSE20685 (n = 47) and RPS6 in GSE25066 (n = 136). (D) Fixed-effects inverse-variance meta-analysis forest plot evaluating the composite Ribosomal-Deficiency Risk Score across GSE20685, GSE1456, and GSE25066.", style = "Normal")
+doc <- body_add_par(doc, "Supplementary Figure S1", style = "heading 3")
+doc <- body_add_img(doc, src = "results/figures/SuppFigureS1_Word.png", width = 7.25, height = 5.27)
+doc <- body_add_par(doc, "Supplementary Figure S1. Multi-cohort clinical survival validation and meta-analysis of ribosomal biogenesis drivers in HER2+/ER+ breast cancer (n = 223 patients across 3 independent cohorts). (A) Forest plot of pooled univariate Cox hazard ratios (95% CI) for eight core ribosomal and translational genes. (B-C) Kaplan-Meier survival curves stratifying patients by median expression of EEF1A1 in GSE20685 (n = 47) and RPS6 in GSE25066 (n = 136). (D) Fixed-effects inverse-variance meta-analysis forest plot evaluating the composite Ribosomal-Deficiency Risk Score across GSE20685, GSE1456, and GSE25066.", style = "Normal")
 
 print(doc, target = "manuscript_drafts/Step7_Methods_Results_Figure8.docx")
 message("=== STEP 7 SAVED & UNCLIPPED! ===")
