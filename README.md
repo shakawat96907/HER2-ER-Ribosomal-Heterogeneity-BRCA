@@ -86,6 +86,7 @@ HER2-ER-Ribosomal-Heterogeneity-BRCA/
     └── tables/
         ├── main_tables/                            # Main Tables 1–8 (Publication-ready statistical summaries)
         └── supplementary_tables/                   # Supplementary Tables S01–S13 (Complete data tables)
+```
 
 ---
 
