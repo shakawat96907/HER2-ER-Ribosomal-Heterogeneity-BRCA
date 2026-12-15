@@ -1,8 +1,6 @@
 ﻿# Single-Cell and Multi-Cohort Transcriptomic Dissection Reveals Ribosomal Biogenesis Heterogeneity, Receptor Switching, and Therapeutic Vulnerabilities in HER2+/ER+ Breast Cancer
 
-[![R](https://shields.io)](https://r-project.org)
-[![Seurat](https://shields.io)](https://satijalab.org)
-[![License: MIT](https://shields.io)](https://opensource.org)
+**Platform:** `R (>= 4.5.1)` | **Core Frameworks:** `Seurat v5` · `CopyKAT` · `CellChat v2` · `Slingshot` · `glmnet` | **License:** `MIT`
 
 ---
 
