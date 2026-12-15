@@ -12,3 +12,5 @@ data/
 *.rds
 
 *_Word.png
+
+_archive_dev_scripts/
