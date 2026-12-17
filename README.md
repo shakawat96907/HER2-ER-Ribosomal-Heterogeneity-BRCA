@@ -1,5 +1,8 @@
 ﻿# Single-Cell and Multi-Cohort Transcriptomic Dissection Reveals Ribosomal Biogenesis Heterogeneity, Receptor Switching, and Therapeutic Vulnerabilities in HER2+/ER+ Breast Cancer
 
+![Graphical Abstract](assets/Graphical_Abstract.png)
+
+
 **Platform:** `R (>= 4.5.1)` | **Core Frameworks:** `Seurat v5` · `Harmony` · `CopyKAT` · `AUCell` · `DoRothEA` · `CellChat v2` · `Slingshot` · `GSVA` · `glmnet` · `metafor` | **License:** `MIT`
 
 ---
@@ -102,4 +105,5 @@ HER2-ER-Ribosomal-Heterogeneity-BRCA/
 ## 6. Data Availability & Citation
 
 All single-cell and bulk transcriptomic datasets analyzed in this study are publicly accessible via the NCBI Gene Expression Omnibus (GEO) under accession numbers **`GSE176078`**, **`GSE161529`**, **`GSE180286`**, **`GSE20685`**, **`GSE1456`**, and **`GSE25066`**.
+
 
