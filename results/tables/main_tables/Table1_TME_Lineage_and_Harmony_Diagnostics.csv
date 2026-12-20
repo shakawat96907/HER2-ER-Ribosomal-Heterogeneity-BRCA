@@ -1,0 +1,9 @@
+"cell_type","Total_Cells","Percentage","Median_iLISI_Pre","Median_iLISI_Post"
+"Epithelial",13017,36.02,1.07,1.75
+"T cells",9118,25.23,1.07,1.75
+"NK cells",5265,14.57,1.07,1.75
+"Fibroblasts",3015,8.34,1.07,1.75
+"B cells",2425,6.71,1.07,1.75
+"Myeloid",1592,4.41,1.07,1.75
+"Endothelial",942,2.61,1.07,1.75
+"Plasma",764,2.11,1.07,1.75
