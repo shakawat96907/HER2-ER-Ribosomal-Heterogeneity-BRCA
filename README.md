@@ -11,6 +11,9 @@
 - `results/tables/`: Publication-ready statistical tables (`main_tables/` and `supplementary_tables/`).
 
 ## Authors & Correspondence
-- **Shakawat Hossain** — Dept. of Biochemistry and Molecular Biology, Shahjalal University of Science and Technology (SUST), Sylhet-3114, Bangladesh
-- **Tasnuba Tasnim Tuba** — Dept. of Biochemistry and Molecular Biology, SUST, Sylhet-3114, Bangladesh
-- **Farjana Islam\*** (Corresponding Author: `farjana-bmb@sust.edu`) — Dept. of Biochemistry and Molecular Biology, SUST, Sylhet-3114, Bangladesh
+
+| Author | Affiliation | Role |
+| :--- | :--- | :--- |
+| **Shakawat Hossain** | Department of Biochemistry and Molecular Biology, Shahjalal University of Science and Technology (SUST), Sylhet-3114, Bangladesh | First Author (Bioinformatics & Data Analysis) |
+| **Tasnuba Tasnim Tuba** | Department of Biochemistry and Molecular Biology, Shahjalal University of Science and Technology (SUST), Sylhet-3114, Bangladesh | Co-Author (Curation & Validation) |
+| **Dr. Farjana Islam\*** | Department of Biochemistry and Molecular Biology, Shahjalal University of Science and Technology (SUST), Sylhet-3114, Bangladesh | Corresponding Author (`farjana-bmb@sust.edu`) |
