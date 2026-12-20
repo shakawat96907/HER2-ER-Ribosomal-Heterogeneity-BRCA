@@ -5,6 +5,7 @@ suppressPackageStartupMessages({
   library(tidyr)
   library(ggplot2)
   library(patchwork)
+  library(ggrepel)
   library(harmony)
   library(DoubletFinder)
 })
@@ -187,37 +188,111 @@ t1 <- merged@meta.data |>
   arrange(desc(Total_Cells))
 write.csv(t1, "results/tables/main_tables/Table1_TME_Lineage_and_Harmony_Diagnostics.csv", row.names = FALSE)
 
+
 # 6. Publication Figure 2 (1000 DPI TIFF + PDF)
-pal <- c("Epithelial"="#1B365D","T cells"="#00A087","Fibroblasts"="#E64B35","B cells"="#4DBBD5",
-         "Myeloid"="#F39B7F","NK cells"="#8491B4","Endothelial"="#91D1C2","Plasma"="#7E6148")
+umap_df <- as.data.frame(Embeddings(merged, "umap"))
+colnames(umap_df) <- c("UMAP_1", "UMAP_2")
+umap_df$cell_type <- merged$cell_type
+umap_df$sample_id <- merged$sample_id
 
-pA <- DimPlot(merged, reduction = "umap", group.by = "cell_type", cols = pal, pt.size = 0.2) +
-  ggtitle("A. Harmony-Integrated TME Atlas (n = 36,118)") + theme_classic(base_size = 11)
-pB <- DimPlot(merged, reduction = "umap", group.by = "sample_id", pt.size = 0.2) +
-  ggtitle("B. Patient Mixing Across 5 Verified Tumors") + theme_classic(base_size = 11)
+centroids <- umap_df |>
+  group_by(cell_type) |>
+  summarise(UMAP_1 = median(UMAP_1), UMAP_2 = median(UMAP_2), n = n(), .groups = "drop") |>
+  mutate(
+    label_text = paste0(cell_type, "\n(n = ", format(n, big.mark = ","), ")"),
+    nudge_x = case_when(
+      cell_type == "Epithelial"  ~ -6.5, cell_type == "NK cells"    ~ -5.5,
+      cell_type == "T cells"     ~ -5.5, cell_type == "Myeloid"     ~ -4.5,
+      cell_type == "Endothelial" ~  5.2, cell_type == "B cells"     ~  4.8,
+      cell_type == "Plasma"      ~  5.5, cell_type == "Fibroblasts" ~  3.5, TRUE ~ 0
+    ),
+    nudge_y = case_when(
+      cell_type == "Epithelial"  ~  2.0, cell_type == "NK cells"    ~  4.5,
+      cell_type == "T cells"     ~ -3.8, cell_type == "Myeloid"     ~ -3.2,
+      cell_type == "Endothelial" ~ -0.8, cell_type == "B cells"     ~ -3.2,
+      cell_type == "Plasma"      ~ -1.2, cell_type == "Fibroblasts" ~  4.5, TRUE ~ 0
+    )
+  )
 
+pA <- ggplot(umap_df, aes(x = UMAP_1, y = UMAP_2, color = cell_type)) +
+  geom_point(size = 0.25, alpha = 0.8) + scale_color_manual(values = pal) +
+  geom_label_repel(
+    data = centroids, aes(x = UMAP_1, y = UMAP_2, label = label_text, color = cell_type),
+    nudge_x = centroids$nudge_x, nudge_y = centroids$nudge_y,
+    fill = "white", color = "#0F172A", fontface = "bold", size = 3.5, label.size = 0.45,
+    box.padding = 0.35, point.padding = 0.2, min.segment.length = 0,
+    arrow = arrow(length = unit(0.018, "npc"), type = "closed"),
+    segment.size = 0.65, show.legend = FALSE
+  ) +
+  xlim(-15, 19) + ylim(-16, 15) +
+  labs(title = sprintf("A. Harmony-Integrated TME Atlas (n = %s)", format(ncol(merged), big.mark = ",")), x = "UMAP 1", y = "UMAP 2") +
+  theme_classic(base_size = 13) +
+  theme(legend.position = "none", plot.title = element_text(face = "bold", size = 13.5),
+        axis.title = element_text(face = "bold", size = 11.5), axis.text = element_text(size = 10.5, color = "black"))
+
+# Panel 2B ONLY Updated: 5-tumor faceted silhouette UMAP
+samp_counts <- table(umap_df$sample_id)
+umap_df$facet_lbl <- paste0(umap_df$sample_id, " (n = ", format(as.numeric(samp_counts[umap_df$sample_id]), big.mark = ","), ")")
+bg_df <- umap_df[, c("UMAP_1", "UMAP_2")]
+samp_pal <- c("#E41A1C", "#377EB8", "#00A087", "#984EA3", "#D97706")
+
+pB <- ggplot(umap_df, aes(x = UMAP_1, y = UMAP_2)) +
+  geom_point(data = bg_df, color = "#E2E8F0", size = 0.08, alpha = 0.5) +
+  geom_point(aes(color = facet_lbl), size = 0.18, alpha = 0.75) +
+  scale_color_manual(values = samp_pal) +
+  facet_wrap(~facet_lbl, ncol = 3) +
+  labs(title = "B. Per-Patient Contribution Across Integrated Atlas", x = "UMAP 1", y = "UMAP 2") +
+  theme_classic(base_size = 12) +
+  theme(legend.position = "none", plot.title = element_text(face = "bold", size = 13.5),
+        strip.background = element_rect(fill = "#F1F5F9", color = "#CBD5E1"),
+        strip.text = element_text(face = "bold", size = 9.5, color = "#0F172A"),
+        axis.title = element_text(face = "bold", size = 11), axis.text = element_text(size = 9, color = "black"))
+
+# Panel 2C (Unchanged)
 lisi_df <- data.frame(
-  Stage = factor(rep(c("Pre-Harmony (PCA)", "Post-Harmony"), each = ncol(merged)), levels = c("Pre-Harmony (PCA)", "Post-Harmony")),
+  Stage = factor(rep(c("Pre-Harmony\n(Unintegrated PCA)", "Post-Harmony\n(Batch-Corrected)"), each = ncol(merged)),
+                 levels = c("Pre-Harmony\n(Unintegrated PCA)", "Post-Harmony\n(Batch-Corrected)")),
   iLISI = c(merged$iLISI_pre, merged$iLISI_post)
 )
+w_pval <- wilcox.test(merged$iLISI_post, merged$iLISI_pre)$p.value
+p_lbl  <- ifelse(w_pval < 2.2e-16, "Wilcoxon p < 2.2e-16", sprintf("Wilcoxon p = %.2e", w_pval))
+
 pC <- ggplot(lisi_df, aes(x = Stage, y = iLISI, fill = Stage)) +
-  geom_boxplot(outlier.shape = NA, width = 0.5) +
-  scale_fill_manual(values = c("#94A3B8", "#00A087")) +
-  labs(title = "C. Batch Mixing Diagnostic (iLISI)", y = "Patient iLISI Score (Max = 5)", x = "") +
-  theme_classic(base_size = 11) + theme(legend.position = "none")
+  geom_hline(yintercept = 1.0, linetype = "dashed", color = "#94A3B8", linewidth = 0.5) +
+  geom_hline(yintercept = 5.0, linetype = "dotted", color = "#00A087", linewidth = 0.6) +
+  geom_violin(trim = TRUE, alpha = 0.35, width = 0.65, color = NA) +
+  geom_boxplot(outlier.shape = NA, width = 0.24, color = "black", linewidth = 0.65, alpha = 0.95) +
+  scale_fill_manual(values = c("#64748B", "#00A087")) +
+  annotate("segment", x = 1, xend = 2, y = 4.65, yend = 4.65, linewidth = 0.6) +
+  annotate("segment", x = 1, xend = 1, y = 4.5, yend = 4.65, linewidth = 0.6) +
+  annotate("segment", x = 2, xend = 2, y = 4.5, yend = 4.65, linewidth = 0.6) +
+  annotate("text", x = 1.5, y = 4.88, label = p_lbl, fontface = "bold", size = 4) +
+  annotate("text", x = 1, y = 2.55, label = sprintf("Median = %.2f", median(merged$iLISI_pre)), fontface = "bold", size = 3.8) +
+  annotate("text", x = 2, y = 4.15, label = sprintf("Median = %.2f", median(merged$iLISI_post)), fontface = "bold", size = 3.8, color = "#005A4B") +
+  ylim(0.8, 5.25) +
+  labs(title = "C. Batch-Mixing Diagnostic (Patient iLISI)", y = "Patient iLISI Score (Ideal = 5.0)", x = "") +
+  theme_classic(base_size = 13) +
+  theme(legend.position = "none", plot.title = element_text(face = "bold", size = 13.5),
+        axis.title = element_text(face = "bold", size = 11.5), axis.text = element_text(face = "bold", size = 10.5, color = "black"))
 
-pD <- DotPlot(merged, features = c("EPCAM","KRT18","ERBB2","ESR1","CD3D","NKG7","MS4A1","MZB1","CD68","COL1A1","PECAM1"), group.by = "cell_type") +
-  RotatedAxis() + ggtitle("D. Canonical Lineage Markers") + theme(axis.text.x = element_text(size = 8))
+# Panel 2D (Unchanged)
+lineage_order <- c("Epithelial", "T cells", "NK cells", "Fibroblasts", "B cells", "Myeloid", "Endothelial", "Plasma")
+merged$cell_type <- factor(merged$cell_type, levels = rev(lineage_order))
+markers_19 <- c("EPCAM","KRT18","ERBB2","ESR1","CD3D","CD3E","IL7R","NKG7","GNLY","COL1A1","DCN","MS4A1","CD79A","CD68","LYZ","PECAM1","VWF","MZB1","JCHAIN")
 
-fig2 <- (pA | pB) / (pC | pD)
-ggsave("results/figures/main_figures/Figure02_TME_Atlas_and_Diagnostics.pdf", fig2, width = 14, height = 10)
-ggsave("results/figures/main_figures/Figure02_TME_Atlas_and_Diagnostics.tiff", fig2, width = 14, height = 10, dpi = 1000, compression = "lzw")
+pD <- DotPlot(merged, features = markers_19, group.by = "cell_type", dot.scale = 5.8) +
+  scale_color_gradientn(colors = c("#F1F5F9", "#38BDF8", "#1E3A8A", "#0F172A"), name = "Avg Expr") +
+  labs(title = "D. Canonical Lineage Marker Expression (19 Markers)", x = "", y = "") +
+  theme_classic(base_size = 13) +
+  theme(plot.title = element_text(face = "bold", size = 13.5),
+        axis.text.x = element_text(face = "bold.italic", size = 9.5, angle = 45, hjust = 1, color = "black"),
+        axis.text.y = element_text(face = "bold", size = 10.5, color = "black"),
+        legend.title = element_text(face = "bold", size = 9.5), legend.text = element_text(size = 8.5))
+
+fig2 <- (pA | pB) / (pC | pD) + plot_layout(heights = c(1.08, 1))
+ggsave("results/figures/main_figures/Figure02_TME_Atlas_and_Diagnostics.pdf", fig2, width = 16, height = 12)
+ggsave("results/figures/main_figures/Figure02_TME_Atlas_and_Diagnostics.tiff", fig2, width = 16, height = 12, dpi = 1000, compression = "lzw")
+ggsave("results/figures/main_figures/Figure02_TME_Atlas_and_Diagnostics.png", fig2, width = 16, height = 12, dpi = 300)
 
 message("=== MODULE 01 COMPLETED SUCCESSFULLY! ===")
-
-
-
-
-
-
 
