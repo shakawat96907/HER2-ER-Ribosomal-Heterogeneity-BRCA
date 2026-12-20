@@ -1,7 +1,0 @@
-"Drug","Mean_IC50_LowRisk","Mean_IC50_HighRisk","Spearman_rho","P_value","More_Sensitive_Group"
-"Doxorubicin",0.13,-0.128,-0.29,3.03e-05,"High-Risk (Ribo-Low)"
-"Cisplatin",0.109,-0.108,-0.298,5.05e-05,"High-Risk (Ribo-Low)"
-"Paclitaxel",0.064,-0.063,-0.212,0.00743,"High-Risk (Ribo-Low)"
-"Lapatinib",-0.061,0.06,0.169,0.0241,"Low-Risk (Ribo-High)"
-"Fulvestrant",0.043,-0.043,-0.133,0.0625,"High-Risk (Ribo-Low)"
-"Tamoxifen",-0.009,0.009,0.072,0.51,"Low-Risk (Ribo-High)"
