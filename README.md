@@ -12,8 +12,8 @@
 
 ## Authors & Correspondence
 
-| Author | Affiliation | Role |
-| :--- | :--- | :--- |
-| **Shakawat Hossain** | Department of Biochemistry and Molecular Biology, Shahjalal University of Science and Technology (SUST), Sylhet-3114, Bangladesh | First Author (Bioinformatics & Data Analysis) |
-| **Tasnuba Tasnim Tuba** | Department of Biochemistry and Molecular Biology, Shahjalal University of Science and Technology (SUST), Sylhet-3114, Bangladesh | Co-Author (Curation & Validation) |
-| **Dr. Farjana Islam\*** | Department of Biochemistry and Molecular Biology, Shahjalal University of Science and Technology (SUST), Sylhet-3114, Bangladesh | Corresponding Author (`farjana-bmb@sust.edu`) |
+**Shakawat Hossain<sup>1</sup>, Tasnuba Tasnim Tuba<sup>1</sup>, Farjana Islam<sup>1*</sup>**
+
+<sup>1</sup>Dept. of Biochemistry and Molecular Biology, Shahjalal University of Science and Technology, Sylhet-3114, Bangladesh
+
+**Corresponding author name and email address:** Dr. Farjana Islam - farjana-bmb@sust.edu
