@@ -1,9 +1,10 @@
-"Sample_ID","Dataset","Clinical_Status","QC_Cells","Epithelial_Cells","ESR1_Pos_Pct","ERBB2_Pos_Pct","Decision","Notes","Optimal_pK","Singlets_Retained"
+﻿"Sample_ID","Dataset","Clinical_Status","QC_Cells","Epithelial_Cells","ESR1_Pos_Pct","ERBB2_Pos_Pct","Decision","Notes","Optimal_pK","Singlets_Retained"
 "GSM4909289","GSE161529","PAM50 HER2-enriched (Pal et al.)",4400,3464,39.69,83.8,"Retained","Verified HER2+/ER+",0.06,4136
 "GSM4909290","GSE161529","PAM50 HER2-enriched (Pal et al.)",11318,4549,0.22,88.99,"Excluded","Excluded (ER-negative)",NA,NA
 "GSM4909291","GSE161529","PAM50 HER2-enriched (Pal et al.)",4563,1841,2.23,86.75,"Excluded","Excluded (ER-negative)",NA,NA
 "GSM4909292","GSE161529","PAM50 HER2-enriched (Pal et al.)",528,145,1.38,81.38,"Excluded","Excluded (ER-negative)",NA,NA
 "GSM4909293","GSE161529","PAM50 HER2-enriched (Pal et al.)",5271,3499,75.11,86.62,"Retained","Verified HER2+/ER+",0.3,4955
 "GSM4909294","GSE161529","PAM50 HER2-enriched (Pal et al.)",17332,6420,7.8,67.17,"Retained","Verified HER2+/ER+",0.3,16292
-"CID3586","GSE176078","Clinical HER2+/ER+ (Wu et al.)",6145,679,4.86,13.7,"Retained","Retained by clinical HER2+/ER+ label (ESR1=4.37%; tested in sensitivity analysis)",0.3,5776
+"CID3586","GSE176078","Clinical HER2+/ER+ (Wu et al.)",6145,679,4.86,13.7,"Retained","Retained by clinical HER2+/ER+ label (ESR1=4.86%; tested in sensitivity analysis)",0.3,5776
 "CID4066","GSE176078","Clinical HER2+/ER+ (Wu et al.)",5297,938,11.94,59.59,"Retained","Verified HER2+/ER+",0.005,4979
+
