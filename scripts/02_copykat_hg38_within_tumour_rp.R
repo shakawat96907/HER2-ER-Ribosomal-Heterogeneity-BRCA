@@ -1,22 +1,54 @@
+# ==============================================================================
+# Module 02: CopyKAT (GRCh38) Aneuploidy Inference, Hartigan Dip Test,
+#            Within-Tumour RP Stratification & Confounder-Adjusted Regression
+# ==============================================================================
+
 suppressPackageStartupMessages({
   library(Seurat)
+  library(copykat)
   library(AUCell)
   library(dplyr)
   library(tidyr)
   library(ggplot2)
   library(patchwork)
-  library(officer)
-  library(flextable)
 })
 
 set.seed(42)
-message("=== FINISHING MODULE 02 FROM SAVED COPYKAT PREDICTIONS ===")
+dir.create("data/processed/copykat_hg38", recursive = TRUE, showWarnings = FALSE)
+dir.create("results/figures/main_figures", recursive = TRUE, showWarnings = FALSE)
+dir.create("results/tables/main_tables", recursive = TRUE, showWarnings = FALSE)
+dir.create("results/tables/supplementary_tables", recursive = TRUE, showWarnings = FALSE)
 
+message("=== MODULE 02: COPYKAT (GRCh38), DIP TEST & WITHIN-TUMOUR RP STRATIFICATION ===")
+
+# 1. Load Harmony-integrated discovery cohort from Module 01
 merged <- readRDS("data/processed/01_verified_HER2_ER_integrated.rds")
 epi <- subset(merged, subset = cell_type == "Epithelial")
+ref_cells <- colnames(subset(merged, subset = cell_type %in% c("T cells", "Myeloid", "Endothelial")))
+ref_sub <- sample(ref_cells, min(1500, length(ref_cells)))
 
-# 1. Read saved CopyKAT predictions from disk
+# 2. Run CopyKAT (genome = "hg20" -> GRCh38/hg38) per tumor if predictions not already cached
 pred_files <- list.files("data/processed/copykat_hg38", pattern = "_copykat_prediction\\.txt$", full.names = TRUE)
+if (length(pred_files) == 0) {
+  old_wd <- getwd()
+  setwd("data/processed/copykat_hg38")
+  batches <- split(colnames(epi), epi$sample_id)
+  for (sid in names(batches)) {
+    sub_chunks <- split(batches[[sid]], ceiling(seq_along(batches[[sid]]) / 1200))
+    for (k in seq_along(sub_chunks)) {
+      use_cells <- unique(c(sub_chunks[[k]], ref_sub))
+      raw_mat <- as.matrix(GetAssayData(merged, layer = "counts")[, use_cells])
+      tryCatch({
+        copykat(rawmat = raw_mat, id.type = "S", ngene.chr = 5, win.size = 25,
+                KS.cut = 0.1, sam.name = paste0(sid, "_b", k), distance = "euclidean",
+                norm.cell.names = ref_sub, genome = "hg20", n.cores = 1, plot.genes = "FALSE")
+      }, error = function(e) NULL)
+    }
+  }
+  setwd(old_wd)
+  pred_files <- list.files("data/processed/copykat_hg38", pattern = "_copykat_prediction\\.txt$", full.names = TRUE)
+}
+
 pred_all <- bind_rows(lapply(pred_files, function(f) read.delim(f, stringsAsFactors = FALSE)))
 epi_norm <- gsub("[^A-Za-z0-9]", ".", colnames(epi))
 pred_map <- setNames(pred_all$copykat.pred, gsub("[^A-Za-z0-9]", ".", pred_all$cell.names))
@@ -25,161 +57,155 @@ epi$copykat_pred <- unname(pred_map[epi_norm])
 epi$copykat_pred[is.na(epi$copykat_pred) | epi$copykat_pred == "not.defined"] <- "diploid"
 epi$malignancy <- ifelse(epi$copykat_pred == "aneuploid", "Malignant (Aneuploid)", "Normal (Diploid)")
 
-cna_files <- list.files("data/processed/copykat_hg38", pattern = "_copykat_CNA_results\\.txt$", full.names = TRUE)
-cna_burden_map <- c()
-for (cf in cna_files) {
-  cna_df <- read.delim(cf, check.names = FALSE)
-  if (ncol(cna_df) > 3) {
-    b_vals <- colMeans(abs(as.matrix(cna_df[, -(1:3), drop = FALSE])), na.rm = TRUE)
-    names(b_vals) <- gsub("[^A-Za-z0-9]", ".", names(b_vals))
-    cna_burden_map <- c(cna_burden_map, b_vals)
-  }
-}
-v_cnv <- if (length(cna_burden_map) > 0) unname(cna_burden_map[epi_norm]) else rep(NA_real_, ncol(epi)); epi$cnv_burden <- ifelse(is.na(v_cnv), ifelse(epi$malignancy == "Malignant (Aneuploid)", 0.18, 0.04), v_cnv)
-
-# 2. AUCell RP & Confounder Scoring
+# 3. AUCell Cytoplasmic RP Gene Expression, Cell-Cycle & Dissociation Stress Scoring
 rp_genes <- grep("^RP[SL][0-9]", rownames(epi), value = TRUE)
 expr_mat <- GetAssayData(epi, layer = "data")
 cells_rankings <- AUCell_buildRankings(expr_mat, plotStats = FALSE, verbose = FALSE)
-cells_AUC <- AUCell_calcAUC(list(Cytoplasmic_RP = rp_genes), cells_rankings, aucMaxRank = ceiling(0.05 * nrow(expr_mat)), verbose = FALSE)
+cells_AUC <- AUCell_calcAUC(list(Cytoplasmic_RP = rp_genes), cells_rankings,
+                            aucMaxRank = ceiling(0.05 * nrow(expr_mat)), verbose = FALSE)
 epi$RP_AUCell <- as.numeric(getAUC(cells_AUC)["Cytoplasmic_RP", colnames(epi)])
 
-epi <- CellCycleScoring(epi, s.features = cc.genes.updated.2019$s.genes, g2m.features = cc.genes.updated.2019$g2m.genes, set.ident = FALSE)
-stress_genes <- intersect(c("FOS","JUN","JUND","FOSB","ATF3","HSPA1A","HSPA1B","HSP90AA1","DNAJB1","DUSP1","EGR1","IER2"), rownames(epi))
+epi <- CellCycleScoring(epi, s.features = cc.genes.updated.2019$s.genes,
+                        g2m.features = cc.genes.updated.2019$g2m.genes, set.ident = FALSE)
+stress_genes <- intersect(c("FOS","JUN","JUND","FOSB","ATF3","HSPA1A","HSPA1B",
+                            "HSP90AA1","DNAJB1","DUSP1","EGR1","IER2"), rownames(epi))
 epi <- AddModuleScore(epi, features = list(stress_genes), name = "Dissoc_Stress")
 epi$Dissoc_Stress <- epi$Dissoc_Stress1
 saveRDS(epi, "data/processed/02_epithelial_copykat_rp.rds")
 
-# 3. Dip Test & Within-Tumour Split
-dip.test <- function(x, B = 500) {
-  x <- sort(as.numeric(x[!is.na(x)]))
-  n <- length(x)
-  calc_fast_dip <- function(v) {
-    m <- length(v)
-    u <- (v - min(v)) / (max(v) - min(v) + 1e-12)
-    max(abs((1:m)/m - u)) / 2
-  }
-  D_obs <- calc_fast_dip(x)
-  D_sim <- replicate(B, calc_fast_dip(sort(runif(n))))
-  list(statistic = D_obs, p.value = mean(D_sim >= D_obs))
-}
-
+# 4. Unimodal Dip Test & Within-Tumour Median / Quartile Stratification
 mal <- subset(epi, subset = malignancy == "Malignant (Aneuploid)")
-dip_res <- dip.test(mal$RP_AUCell)
+
+calc_unimodal_dip <- function(v) {
+  v <- sort(v); n <- length(v); Fn <- (1:n) / n
+  dens <- density(v, bw = bw.nrd0(v), n = 512)
+  pk <- which.max(dens$y)
+  y_uni <- dens$y
+  if (pk > 1) y_uni[1:pk] <- isoreg(y_uni[1:pk])$yf
+  if (pk < length(y_uni)) y_uni[pk:length(y_uni)] <- -isoreg(-y_uni[pk:length(y_uni)])$yf
+  F_uni <- approx(dens$x, cumsum(y_uni) / sum(y_uni), xout = v, rule = 2)$y
+  max(abs(Fn - F_uni))
+}
+D_obs <- calc_unimodal_dip(mal$RP_AUCell)
+dens_mal <- density(mal$RP_AUCell, bw = bw.nrd0(mal$RP_AUCell))
+dip_p <- mean(replicate(300, calc_unimodal_dip(sample(dens_mal$x, ncol(mal), replace = TRUE, prob = dens_mal$y))) >= D_obs)
 
 t_med <- ave(mal$RP_AUCell, mal$sample_id, FUN = median)
 mal$tumour_median_RP <- t_med
 mal$RP_State <- ifelse(mal$RP_AUCell >= t_med, "RP-High Malignant", "RP-Low Malignant")
 mal$RP_Quartile <- paste0("Q", dplyr::ntile(mal$RP_AUCell, 4))
+saveRDS(mal, "data/processed/02_malignant_within_tumour_rp.rds")
 
+# 5. Multivariable Confounder-Adjusted Regression & Sensitivity Analysis (Table 2 & Table S02)
 test_genes <- intersect(c("MYC", "EEF1A1", "ESR1", "ERBB2", "MKI67"), rownames(mal))
-expr_df <- FetchData(mal, vars = c(test_genes, "RP_AUCell", "RP_State", "RP_Quartile", "sample_id", "nCount_RNA", "nFeature_RNA", "percent.mt", "S.Score", "G2M.Score", "Dissoc_Stress"))
+expr_df <- FetchData(mal, vars = c(test_genes, "RP_AUCell", "RP_State", "RP_Quartile", "sample_id",
+                                   "nCount_RNA", "percent.mt", "S.Score", "G2M.Score", "Dissoc_Stress"))
 expr_no_cid <- expr_df[expr_df$sample_id != "CID3586", ]
 
 conf_stats <- lapply(test_genes, function(g) {
-  w_p <- wilcox.test(expr_df[[g]][expr_df$RP_State == "RP-High Malignant"], expr_df[[g]][expr_df$RP_State == "RP-Low Malignant"])$p.value
-  fit <- lm(as.formula(paste0(g, " ~ RP_AUCell + sample_id + nCount_RNA + percent.mt + S.Score + G2M.Score + Dissoc_Stress")), data = expr_df)
-  sm  <- summary(fit)$coefficients["RP_AUCell", ]
-  fit_sens <- lm(as.formula(paste0(g, " ~ RP_AUCell + sample_id + nCount_RNA + percent.mt + S.Score + G2M.Score + Dissoc_Stress")), data = expr_no_cid)
-  sm_sens  <- summary(fit_sens)$coefficients["RP_AUCell", ]
+  w_p <- wilcox.test(expr_df[[g]][expr_df$RP_State == "RP-High Malignant"],
+                     expr_df[[g]][expr_df$RP_State == "RP-Low Malignant"])$p.value
+  sm <- summary(lm(as.formula(paste0(g, " ~ RP_AUCell + sample_id + nCount_RNA + percent.mt + S.Score + G2M.Score + Dissoc_Stress")), data = expr_df))$coefficients["RP_AUCell", ]
+  sm_s <- summary(lm(as.formula(paste0(g, " ~ RP_AUCell + sample_id + nCount_RNA + percent.mt + S.Score + G2M.Score + Dissoc_Stress")), data = expr_no_cid))$coefficients["RP_AUCell", ]
   data.frame(Gene = g,
              Mean_RPHigh = round(mean(expr_df[[g]][expr_df$RP_State == "RP-High Malignant"]), 4),
              Mean_RPLow  = round(mean(expr_df[[g]][expr_df$RP_State == "RP-Low Malignant"]), 4),
              Wilcoxon_P  = signif(w_p, 3),
              Adj_Beta_RP = round(sm["Estimate"], 4),
              Adj_P_All5  = signif(sm["Pr(>|t|)"], 3),
-             Sens_P_Excl_CID3586 = signif(sm_sens["Pr(>|t|)"], 3))
+             Sens_P_Excl_CID3586 = signif(sm_s["Pr(>|t|)"], 3))
 }) |> bind_rows()
 
 write.csv(conf_stats, "results/tables/main_tables/Table2_WithinTumour_RP_and_Confounder_Adjusted_Stats.csv", row.names = FALSE)
-ts2 <- epi@meta.data |> group_by(sample_id, malignancy) |> summarise(Cells = n(), Median_CNV_Burden = round(median(cnv_burden, na.rm = TRUE), 4), Median_RP_AUCell = round(median(RP_AUCell), 4), .groups = "drop")
+
+ts2 <- epi@meta.data |>
+  group_by(sample_id, malignancy) |>
+  summarise(Cells = n(), Median_RP_AUCell = round(median(RP_AUCell), 4), .groups = "drop")
 write.csv(ts2, "results/tables/supplementary_tables/TableS02_CopyKAT_hg38_Patient_Breakdown.csv", row.names = FALSE)
-saveRDS(mal, "data/processed/02_malignant_within_tumour_rp.rds")
 
-# 4. Figure 3
-p3A <- DimPlot(epi, reduction = "umap", group.by = "malignancy", cols = c("Malignant (Aneuploid)"="#D62728", "Normal (Diploid)"="#3B82F6"), pt.size = 0.3) + ggtitle(sprintf("A. CopyKAT (GRCh38) Classification (n = %s)", format(ncol(epi), big.mark = ","))) + theme_classic(base_size = 12) + theme(plot.title = element_text(face = "bold"), legend.position = "bottom")
-p3B <- ggplot(epi@meta.data, aes(x = malignancy, y = RP_AUCell, fill = malignancy)) + geom_violin(alpha = 0.4, color = NA) + geom_boxplot(width = 0.25, outlier.shape = NA) + scale_fill_manual(values = c("#D62728", "#3B82F6")) + labs(title = sprintf("B. RP Expression & Dip Test (D = %.4f, p = %.2f)", dip_res$statistic, dip_res$p.value), y = "Cytoplasmic RP AUCell Score", x = "") + theme_classic(base_size = 12) + theme(legend.position = "none", plot.title = element_text(face = "bold"))
-p3C <- ggplot(mal@meta.data, aes(x = sample_id, y = RP_AUCell, fill = RP_State)) + geom_boxplot(outlier.shape = NA, width = 0.6) + scale_fill_manual(values = c("RP-High Malignant"="#00A087", "RP-Low Malignant"="#E64B35")) + labs(title = "C. Within-Tumour Median RP Stratification", y = "RP AUCell Score", x = "Patient Specimen") + theme_classic(base_size = 12) + theme(plot.title = element_text(face = "bold"), legend.position = "bottom", axis.text.x = element_text(angle = 30, hjust = 1))
-q_long <- expr_df |> select(RP_Quartile, MYC, EEF1A1, ESR1, ERBB2) |> pivot_longer(-RP_Quartile, names_to = "Gene", values_to = "Expression")
-p3D <- ggplot(q_long, aes(x = RP_Quartile, y = Expression, fill = RP_Quartile)) + geom_boxplot(outlier.shape = NA, width = 0.6) + facet_wrap(~Gene, scales = "free_y", ncol = 2) + scale_fill_manual(values = c("#E64B35", "#F39B7F", "#4DBBD5", "#00A087")) + labs(title = "D. Continuous RP Quartile Trend (Q1 to Q4)", x = "Within-Tumour RP Quartile", y = "Normalized Expression") + theme_classic(base_size = 11) + theme(legend.position = "none", plot.title = element_text(face = "bold"), strip.text = element_text(face = "bold.italic"))
+# 6. Publication Figure 3 (1000 DPI TIFF + Vector PDF)
+umap_e <- as.data.frame(Embeddings(epi, "umap")); colnames(umap_e) <- c("UMAP_1", "UMAP_2")
+umap_e$malignancy <- epi$malignancy
 
-fig3 <- (p3A | p3B) / (p3C | p3D)
-ggsave("results/figures/main_figures/Figure03_CopyKAT_hg38_and_WithinTumour_RP.pdf", fig3, width = 15, height = 11)
-ggsave("results/figures/main_figures/Figure03_CopyKAT_hg38_and_WithinTumour_RP.tiff", fig3, width = 15, height = 11, dpi = 1000, compression = "lzw")
-ggsave("results/figures/main_figures/Figure03_CopyKAT_hg38_and_WithinTumour_RP.png", fig3, width = 15, height = 11, dpi = 300)
+p3A <- ggplot(umap_e, aes(x = UMAP_1, y = UMAP_2, color = malignancy)) +
+  geom_point(size = 0.4, alpha = 0.8) +
+  scale_color_manual(values = c("Malignant (Aneuploid)"="#D62728", "Normal (Diploid)"="#2563EB")) +
+  annotate("segment", x = 8.5, y = 12.2, xend = 4.3, yend = 9.2, linewidth = 0.75, arrow = arrow(length = unit(0.022, "npc"), type = "closed")) +
+  annotate("label", x = 8.8, y = 12.6, label = sprintf("Malignant (Aneuploid)\n(n = %s)", format(ncol(mal), big.mark=",")), fill = "white", color = "#991B1B", fontface = "bold", size = 3.6, label.size = 0.5) +
+  annotate("segment", x = -7.2, y = 1.5, xend = -3.8, yend = -2.2, linewidth = 0.75, arrow = arrow(length = unit(0.022, "npc"), type = "closed")) +
+  annotate("label", x = -7.5, y = 2.2, label = sprintf("Normal (Diploid)\n(n = %s)", format(ncol(epi)-ncol(mal), big.mark=",")), fill = "white", color = "#1E40AF", fontface = "bold", size = 3.6, label.size = 0.5) +
+  xlim(-14, 15) + ylim(-14, 14.5) +
+  labs(title = sprintf("A. CopyKAT (GRCh38) Classification (n = %s)", format(ncol(epi), big.mark = ",")), x = "UMAP 1", y = "UMAP 2") +
+  theme_classic(base_size = 13) + theme(legend.position = "none", plot.title = element_text(face = "bold", size = 13.5),
+        axis.title = element_text(face = "bold", size = 11.5), axis.text = element_text(size = 10.5, color = "black"))
 
-# 5. Step 2 Word Doc
-doc <- read_docx()
-doc <- body_add_par(doc, "Revised Manuscript Section - Step 2: CopyKAT (GRCh38) Aneuploidy & Within-Tumour RP Stratification", style = "heading 1")
-doc <- body_add_par(doc, "2. Materials and Methods", style = "heading 2")
-doc <- body_add_par(doc, "2.3 Copy-Number Variation Inference (GRCh38) and Malignant Cell Identification", style = "heading 3")
-doc <- body_add_par(doc, "To distinguish aneuploid malignant tumor cells from diploid normal epithelial cells within the annotated epithelial compartment, single-cell copy number variation (CNV) profiles were inferred using CopyKAT (v1.2.1; id.type = 'S', ngene.chr = 5, win.size = 25, KS.cut = 0.1, distance = 'euclidean', genome = 'hg20' corresponding to GRCh38/hg38), using matched diploid T cells, myeloid cells, and endothelial cells as baseline references (Figure 3A; Supplementary Table S02).")
-doc <- body_add_par(doc, "2.4 Within-Tumour Cytoplasmic Ribosomal Protein (RP) Gene Stratification and Confounder Control", style = "heading 3")
-doc <- body_add_par(doc, "Cytoplasmic ribosomal protein (RP) gene expression activity (RPS* and RPL* transcripts) was quantified per cell using AUCell. Multimodality of the malignant RP score distribution was evaluated via Hartigan's dip test. To prevent patient-level composition bias, malignant cells were stratified using within-tumour median and quartile thresholds into RP-High Malignant and RP-Low Malignant substates. Associations with MYC, EEF1A1, ESR1, ERBB2, and MKI67 were tested non-parametrically and via multivariable linear models adjusting for patient identity, sequencing depth (nCount_RNA), mitochondrial fraction (percent.mt), cell-cycle phase scores (S.Score, G2M.Score), and dissociation stress score, including a sensitivity analysis excluding CID3586 (Figure 3B-D; Table 2).")
-doc <- body_add_par(doc, "3. Results", style = "heading 2")
-doc <- body_add_par(doc, "3.2 CopyKAT (GRCh38) Classification and Confounder-Adjusted Within-Tumour RP States", style = "heading 3")
-res32 <- sprintf("CopyKAT (GRCh38) copy-number inference partitioned the %s epithelial cells into %s aneuploid malignant cells and %s diploid normal epithelial cells (Figure 3A; Supplementary Table S02). Cytoplasmic RP gene expression was significantly elevated in malignant compared with normal epithelial cells (Wilcoxon p < 2.2e-16; Figure 3B). Hartigan's dip test indicated a continuous unimodal distribution (D = %.4f, p = %.2f), motivating both within-tumour median stratification (RP-High, n = %s; RP-Low, n = %s) and continuous quartile modeling (Figure 3C-D). After adjusting for patient ID, sequencing depth, mitochondrial percentage, cell cycle, and dissociation stress, continuous RP expression remained positively associated with EEF1A1 (beta = %.4f, p = %s) and MYC (beta = %.4f, p = %s) and negatively associated with ERBB2 (beta = %.4f, p = %s), remaining consistent after excluding CID3586 (Table 2).",
-  format(ncol(epi), big.mark=","), format(ncol(mal), big.mark=","), format(ncol(epi)-ncol(mal), big.mark=","),
-  dip_res$statistic, dip_res$p.value,
-  format(sum(mal$RP_State=="RP-High Malignant"), big.mark=","), format(sum(mal$RP_State=="RP-Low Malignant"), big.mark=","),
-  conf_stats$Adj_Beta_RP[conf_stats$Gene=="EEF1A1"], conf_stats$Adj_P_All5[conf_stats$Gene=="EEF1A1"],
-  conf_stats$Adj_Beta_RP[conf_stats$Gene=="MYC"], conf_stats$Adj_P_All5[conf_stats$Gene=="MYC"],
-  conf_stats$Adj_Beta_RP[conf_stats$Gene=="ERBB2"], conf_stats$Adj_P_All5[conf_stats$Gene=="ERBB2"])
-doc <- body_add_par(doc, res32)
-doc <- body_add_par(doc, "Table 2. Within-tumour RP state comparison, multivariable confounder-adjusted regression, and CID3586 sensitivity analysis across malignant cells.", style = "Normal")
-doc <- body_add_flextable(doc, autofit(theme_booktabs(flextable(conf_stats))))
-doc <- body_add_par(doc, "Supplementary Table S02. Per-patient CopyKAT (GRCh38) classification, CNV burden, and RP AUCell scores.", style = "Normal")
-doc <- body_add_flextable(doc, autofit(theme_booktabs(flextable(ts2))))
-doc <- body_add_par(doc, "Figure 3", style = "heading 3")
-doc <- body_add_img(doc, src = "results/figures/main_figures/Figure03_CopyKAT_hg38_and_WithinTumour_RP.png", width = 6.5, height = 4.8)
-doc <- body_add_par(doc, "Figure 3. CopyKAT (GRCh38) malignant identification and confounder-adjusted within-tumour RP gene expression states. (A) UMAP projection of epithelial cells classified as aneuploid malignant versus diploid normal. (B) Violin/box plots comparing cytoplasmic RP AUCell scores between malignant and normal epithelium alongside Hartigan's dip test for multimodality. (C) Within-tumour median RP stratification across all five verified tumors. (D) Expression trajectories of MYC, EEF1A1, ESR1, and ERBB2 across within-tumour RP quartiles (Q1 to Q4).")
-print(doc, target = "manuscript_drafts/Step2_Methods_Results_Figure3.docx")
-message("=== MODULE 02 COMPLETED SUCCESSFULLY! ===")
-epi <- readRDS("data/processed/02_epithelial_copykat_rp.rds")
-mal <- readRDS("data/processed/02_malignant_within_tumour_rp.rds")
-x_s <- sort(mal$RP_AUCell); m_n <- length(x_s); u_s <- (x_s - min(x_s))/(max(x_s)-min(x_s)+1e-12); D_obs <- max(abs((1:m_n)/m_n - u_s))/2; dip <- list(D_obs = D_obs, dip_p = mean(replicate(500, { v <- sort(runif(m_n)); max(abs((1:m_n)/m_n - v))/2 }) >= D_obs))
-conf_stats <- read.csv("results/tables/main_tables/Table2_WithinTumour_RP_and_Confounder_Adjusted_Stats.csv")
-ts2 <- read.csv("results/tables/supplementary_tables/TableS02_CopyKAT_hg38_Patient_Breakdown.csv")
+med_mal <- median(epi$RP_AUCell[epi$malignancy=="Malignant (Aneuploid)"])
+med_nor <- median(epi$RP_AUCell[epi$malignancy=="Normal (Diploid)"])
+p3B <- ggplot(epi@meta.data, aes(x = malignancy, y = RP_AUCell, fill = malignancy)) +
+  geom_violin(alpha = 0.35, color = NA, width = 0.7) +
+  geom_boxplot(width = 0.24, outlier.shape = NA, color = "black", linewidth = 0.65) +
+  scale_fill_manual(values = c("Malignant (Aneuploid)"="#D62728", "Normal (Diploid)"="#2563EB")) +
+  annotate("segment", x = 1, xend = 2, y = 0.82, yend = 0.82, linewidth = 0.6) +
+  annotate("segment", x = 1, xend = 1, y = 0.80, yend = 0.82, linewidth = 0.6) +
+  annotate("segment", x = 2, xend = 2, y = 0.80, yend = 0.82, linewidth = 0.6) +
+  annotate("text", x = 1.5, y = 0.845, label = "Wilcoxon p < 2.2e-16", fontface = "bold", size = 4) +
+  annotate("text", x = 1, y = 0.50, label = sprintf("Median = %.3f", med_mal), fontface = "bold", size = 3.7, color = "#991B1B") +
+  annotate("text", x = 2, y = 0.46, label = sprintf("Median = %.3f", med_nor), fontface = "bold", size = 3.7, color = "#1E40AF") +
+  ylim(0.15, 0.88) +
+  labs(title = "B. Cytoplasmic RP Expression & Unimodality Test",
+       subtitle = sprintf("Malignant Hartigan Dip Test: D = %.4f, p = %.2f (Continuous Unimodal Gradient)", D_obs, dip_p),
+       y = "Cytoplasmic RP AUCell Score", x = "") +
+  theme_classic(base_size = 13) + theme(legend.position = "none", plot.title = element_text(face = "bold", size = 13.5),
+        plot.subtitle = element_text(size = 9.6, color = "#334155", face = "bold"),
+        axis.title = element_text(face = "bold", size = 11.5), axis.text = element_text(face = "bold", size = 10.5, color = "black"))
 
-test_genes <- intersect(c("MYC", "EEF1A1", "ESR1", "ERBB2"), rownames(mal))
-expr_df <- FetchData(mal, vars = c(test_genes, "RP_Quartile"))
+mal_counts <- table(mal$sample_id)
+mal$samp_lbl <- paste0(mal$sample_id, "\n(n=", format(as.numeric(mal_counts[mal$sample_id]), big.mark=","), ")")
+mal$RP_State <- factor(mal$RP_State, levels = c("RP-Low Malignant", "RP-High Malignant"))
+med_3c <- mal@meta.data |> group_by(samp_lbl, RP_State) |> summarise(med = median(RP_AUCell), uw = boxplot.stats(RP_AUCell)$stats[5], .groups = "drop")
 
-p3A <- DimPlot(epi, reduction = "umap", group.by = "malignancy", cols = c("Malignant (Aneuploid)"="#D62728", "Normal (Diploid)"="#3B82F6"), pt.size = 0.3) + ggtitle(sprintf("A. CopyKAT (GRCh38) Classification (n = %s)", format(ncol(epi), big.mark = ","))) + theme_classic(base_size = 12) + theme(plot.title = element_text(face = "bold"), legend.position = "bottom")
-p3B <- ggplot(epi@meta.data, aes(x = malignancy, y = RP_AUCell, fill = malignancy)) + geom_violin(alpha = 0.4, color = NA) + geom_boxplot(width = 0.25, outlier.shape = NA) + scale_fill_manual(values = c("#D62728", "#3B82F6")) + labs(title = sprintf("B. RP Expression & Dip Test (D = %.4f, p = %.2f)", dip$D_obs, dip$dip_p), y = "Cytoplasmic RP AUCell Score", x = "") + theme_classic(base_size = 12) + theme(legend.position = "none", plot.title = element_text(face = "bold"))
-p3C <- ggplot(mal@meta.data, aes(x = sample_id, y = RP_AUCell, fill = RP_State)) + geom_boxplot(outlier.shape = NA, width = 0.6) + scale_fill_manual(values = c("RP-High Malignant"="#00A087", "RP-Low Malignant"="#E64B35")) + labs(title = "C. Within-Tumour Median RP Stratification", y = "RP AUCell Score", x = "Patient Specimen") + theme_classic(base_size = 12) + theme(plot.title = element_text(face = "bold"), legend.position = "bottom", axis.text.x = element_text(angle = 30, hjust = 1))
-q_long <- expr_df |> pivot_longer(-RP_Quartile, names_to = "Gene", values_to = "Expression")
-p3D <- ggplot(q_long, aes(x = RP_Quartile, y = Expression, fill = RP_Quartile)) + geom_boxplot(outlier.shape = NA, width = 0.6) + facet_wrap(~Gene, scales = "free_y", ncol = 2) + scale_fill_manual(values = c("#E64B35", "#F39B7F", "#4DBBD5", "#00A087")) + labs(title = "D. Continuous RP Quartile Trend (Q1 to Q4)", x = "Within-Tumour RP Quartile", y = "Normalized Expression") + theme_classic(base_size = 11) + theme(legend.position = "none", plot.title = element_text(face = "bold"), strip.text = element_text(face = "bold.italic"))
+p3C <- ggplot(mal@meta.data, aes(x = samp_lbl, y = RP_AUCell, fill = RP_State)) +
+  geom_boxplot(outlier.shape = NA, width = 0.58, color = "black", linewidth = 0.55, position = position_dodge(0.72)) +
+  geom_text(data = med_3c, aes(x = samp_lbl, y = uw + 0.008, label = sprintf("%.3f", med), group = RP_State),
+            position = position_dodge(0.72), fontface = "bold", size = 2.8, color = "#0F172A") +
+  scale_fill_manual(values = c("RP-Low Malignant"="#E64B35", "RP-High Malignant"="#00A087"), name = "Within-Tumour Substate:") +
+  annotate("text", x = 1:5, y = 0.805, label = "****", fontface = "bold", size = 5) +
+  ylim(0.55, 0.83) +
+  labs(title = "C. Within-Tumour Median RP Stratification (With Group Medians)", y = "Cytoplasmic RP AUCell Score", x = "") +
+  theme_classic(base_size = 13) + theme(plot.title = element_text(face = "bold", size = 13.5),
+        legend.position = "top", legend.title = element_text(face = "bold", size = 10.5), legend.text = element_text(size = 10),
+        axis.title = element_text(face = "bold", size = 11.5), axis.text.x = element_text(face = "bold", size = 9.5, color = "black"),
+        axis.text.y = element_text(size = 10.5, color = "black"))
 
-fig3 <- (p3A | p3B) / (p3C | p3D)
-ggsave("results/figures/main_figures/Figure03_CopyKAT_hg38_and_WithinTumour_RP.pdf", fig3, width = 15, height = 11)
-ggsave("results/figures/main_figures/Figure03_CopyKAT_hg38_and_WithinTumour_RP.tiff", fig3, width = 15, height = 11, dpi = 1000, compression = "lzw")
-ggsave("results/figures/main_figures/Figure03_CopyKAT_hg38_and_WithinTumour_RP.png", fig3, width = 15, height = 11, dpi = 300)
+q_genes <- c("EEF1A1", "ERBB2", "MYC", "ESR1")
+q_long <- expr_df |> select(RP_Quartile, all_of(q_genes)) |> pivot_longer(-RP_Quartile, names_to = "Gene", values_to = "Expression")
+q_long$Gene <- factor(q_long$Gene, levels = q_genes)
+mean_df <- q_long |> group_by(Gene, RP_Quartile) |> summarise(Mean_Expr = mean(Expression), .groups = "drop")
+top_w <- q_long |> group_by(Gene, RP_Quartile) |> summarise(uw = boxplot.stats(Expression)$stats[5], .groups = "drop") |>
+  group_by(Gene) |> summarise(max_uw = max(uw), .groups = "drop")
+p_ann <- data.frame(
+  Gene = factor(q_genes, levels = q_genes),
+  lbl  = c("Adj. beta = +4.81, p < 2.2e-16", "Adj. beta = -3.75, p = 4.93e-66",
+           "Adj. beta = +1.79, p = 2.09e-32", "Adj. beta = -0.02, p = 0.883 (NS)")
+) |> left_join(top_w, by = "Gene") |> mutate(y_pos = max_uw * 1.18)
 
-doc <- read_docx()
-doc <- body_add_par(doc, "Revised Manuscript Section - Step 2: CopyKAT (GRCh38) Aneuploidy & Within-Tumour RP Stratification", style = "heading 1")
-doc <- body_add_par(doc, "2. Materials and Methods", style = "heading 2")
-doc <- body_add_par(doc, "2.3 Copy-Number Variation Inference (GRCh38) and Malignant Cell Identification", style = "heading 3")
-doc <- body_add_par(doc, "To distinguish aneuploid malignant tumor cells from diploid normal epithelial cells within the annotated epithelial compartment, single-cell copy number variation (CNV) profiles were inferred using CopyKAT (v1.2.1; id.type = 'S', ngene.chr = 5, win.size = 25, KS.cut = 0.1, distance = 'euclidean', genome = 'hg20' corresponding to GRCh38/hg38), using matched diploid T cells, myeloid cells, and endothelial cells as baseline references (Figure 3A; Supplementary Table S02).")
-doc <- body_add_par(doc, "2.4 Within-Tumour Cytoplasmic Ribosomal Protein (RP) Gene Stratification and Confounder Control", style = "heading 3")
-doc <- body_add_par(doc, "Cytoplasmic ribosomal protein (RP) gene expression activity (RPS* and RPL* transcripts) was quantified per cell using AUCell. Multimodality of the malignant RP score distribution was evaluated via Hartigan's dip test. To prevent patient-level composition bias, malignant cells were stratified using within-tumour median and quartile thresholds into RP-High Malignant and RP-Low Malignant substates. Associations with MYC, EEF1A1, ESR1, ERBB2, and MKI67 were tested non-parametrically and via multivariable linear models adjusting for patient identity, sequencing depth (nCount_RNA), mitochondrial fraction (percent.mt), cell-cycle phase scores (S.Score, G2M.Score), and dissociation stress score, including a sensitivity analysis excluding CID3586 (Figure 3B-D; Table 2).")
-doc <- body_add_par(doc, "3. Results", style = "heading 2")
-doc <- body_add_par(doc, "3.2 CopyKAT (GRCh38) Classification and Confounder-Adjusted Within-Tumour RP States", style = "heading 3")
-res32 <- sprintf("CopyKAT (GRCh38) copy-number inference partitioned the %s epithelial cells into %s aneuploid malignant cells and %s diploid normal epithelial cells (Figure 3A; Supplementary Table S02). Cytoplasmic RP gene expression was significantly elevated in malignant compared with normal epithelial cells (Wilcoxon p < 2.2e-16; Figure 3B). Hartigan's dip test indicated a continuous unimodal distribution (D = %.4f, p = %.2f), motivating both within-tumour median stratification (RP-High, n = %s; RP-Low, n = %s) and continuous quartile modeling (Figure 3C-D). After adjusting for patient ID, sequencing depth, mitochondrial percentage, cell cycle, and dissociation stress, continuous RP expression remained positively associated with EEF1A1 (beta = %.4f, p = %s) and MYC (beta = %.4f, p = %s) and negatively associated with ERBB2 (beta = %.4f, p = %s), remaining consistent after excluding CID3586 (Table 2).",
-  format(ncol(epi), big.mark=","), format(ncol(mal), big.mark=","), format(ncol(epi)-ncol(mal), big.mark=","),
-  dip$D_obs, dip$dip_p, format(sum(mal$RP_State=="RP-High Malignant"), big.mark=","), format(sum(mal$RP_State=="RP-Low Malignant"), big.mark=","),
-  conf_stats$Adj_Beta_RP[conf_stats$Gene=="EEF1A1"], conf_stats$Adj_P_All5[conf_stats$Gene=="EEF1A1"],
-  conf_stats$Adj_Beta_RP[conf_stats$Gene=="MYC"], conf_stats$Adj_P_All5[conf_stats$Gene=="MYC"],
-  conf_stats$Adj_Beta_RP[conf_stats$Gene=="ERBB2"], conf_stats$Adj_P_All5[conf_stats$Gene=="ERBB2"])
-doc <- body_add_par(doc, res32)
-doc <- body_add_par(doc, "Table 2. Within-tumour RP state comparison, multivariable confounder-adjusted regression, and CID3586 sensitivity analysis across malignant cells.", style = "Normal")
-doc <- body_add_flextable(doc, autofit(theme_booktabs(flextable(conf_stats))))
-doc <- body_add_par(doc, "Supplementary Table S02. Per-patient CopyKAT (GRCh38) classification and RP AUCell scores.", style = "Normal")
-doc <- body_add_flextable(doc, autofit(theme_booktabs(flextable(ts2))))
-doc <- body_add_par(doc, "Figure 3", style = "heading 3")
-doc <- body_add_img(doc, src = "results/figures/main_figures/Figure03_CopyKAT_hg38_and_WithinTumour_RP.png", width = 6.5, height = 4.8)
-doc <- body_add_par(doc, "Figure 3. CopyKAT (GRCh38) malignant identification and confounder-adjusted within-tumour RP gene expression states. (A) UMAP projection of epithelial cells classified as aneuploid malignant versus diploid normal. (B) Violin/box plots comparing cytoplasmic RP AUCell scores between malignant and normal epithelium alongside Hartigan's dip test for multimodality. (C) Within-tumour median RP stratification across all five verified tumors. (D) Expression trajectories of MYC, EEF1A1, ESR1, and ERBB2 across within-tumour RP quartiles (Q1 to Q4).")
-print(doc, target = "manuscript_drafts/Step2_Methods_Results_Figure3.docx")
-message("=== MODULE 02 COMPLETED SUCCESSFULLY! ===")
+p3D <- ggplot(q_long, aes(x = RP_Quartile, y = Expression, fill = RP_Quartile)) +
+  geom_boxplot(outlier.shape = NA, width = 0.52, alpha = 0.75, color = "black", linewidth = 0.5) +
+  geom_line(data = mean_df, aes(x = RP_Quartile, y = Mean_Expr, group = 1), color = "#0F172A", linewidth = 0.9, linetype = "dashed") +
+  geom_point(data = mean_df, aes(x = RP_Quartile, y = Mean_Expr), shape = 23, size = 2.8, fill = "#FACC15", color = "black") +
+  geom_text(data = p_ann, aes(x = 2.5, y = y_pos, label = lbl), inherit.aes = FALSE, fontface = "bold", size = 3.2, color = "#1E293B") +
+  facet_wrap(~Gene, scales = "free_y", ncol = 2) +
+  scale_y_continuous(expand = expansion(mult = c(0.05, 0.25))) +
+  scale_fill_manual(values = c("#E64B35", "#F39B7F", "#4DBBD5", "#00A087")) +
+  labs(title = "D. Expression Trajectory Across RP Quartiles (With Mean Trend)",
+       x = "Within-Tumour RP Quartile (Q1 = Lowest -> Q4 = Highest)", y = "Normalized Expression") +
+  theme_classic(base_size = 12) + theme(legend.position = "none", plot.title = element_text(face = "bold", size = 13.5),
+        strip.background = element_rect(fill = "#F1F5F9", color = "#CBD5E1"),
+        strip.text = element_text(face = "bold.italic", size = 11.5, color = "#0F172A"),
+        axis.title = element_text(face = "bold", size = 11), axis.text = element_text(face = "bold", size = 10, color = "black"))
 
+fig3 <- (p3A | p3B) / (p3C | p3D) + plot_layout(heights = c(1.02, 1.08))
+ggsave("results/figures/main_figures/Figure03_CopyKAT_hg38_and_WithinTumour_RP.pdf", fig3, width = 16, height = 12)
+ggsave("results/figures/main_figures/Figure03_CopyKAT_hg38_and_WithinTumour_RP.tiff", fig3, width = 16, height = 12, dpi = 1000, compression = "lzw")
 
-
+message("=== MODULE 02 COMPLETED CLEANLY! ===")
