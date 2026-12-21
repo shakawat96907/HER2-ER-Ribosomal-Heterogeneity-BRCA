@@ -1,0 +1,21 @@
+"Category","Feature","Effect_Size","Detail","P_Value","FDR"
+"5-Patient Meta Gene","EEF1A1",0.3137,"5/5",0.000393,0.000629
+"5-Patient Meta Gene","ERBB2",-0.1225,"4/5",0.0458,0.0523
+"5-Patient Meta Gene","ESR1",-0.039,"4/5",0.0821,0.0821
+"5-Patient Meta Gene","MYC",0.1747,"5/5",0.0412,0.0523
+"5-Patient Meta Gene","RPS12",0.3914,"5/5",0.000207,0.000466
+"5-Patient Meta Gene","RPS3",0.458,"5/5",6.12e-05,0.000245
+"5-Patient Meta Gene","RPS6",0.4644,"5/5",1.27e-05,0.000101
+"5-Patient Meta Gene","RPS8",0.4511,"5/5",0.000233,0.000466
+"Non-Circular Hallmark","MYC_TARGETS_V1",4.144,"n=185",1e-10,8.33e-10
+"Non-Circular Hallmark","OXIDATIVE_PHOSPHORYLATION",3.206,"n=200",1e-10,8.33e-10
+"Non-Circular Hallmark","E2F_TARGETS",2.783,"n=198",1e-10,8.33e-10
+"Non-Circular Hallmark","COMPLEMENT",-2.71,"n=191",1e-10,8.33e-10
+"Non-Circular Hallmark","HYPOXIA",-2.568,"n=189",1e-10,8.33e-10
+"Non-Circular Hallmark","APOPTOSIS",-2.556,"n=158",1e-10,8.33e-10
+"Paired TF Regulon","MYC",0.0084,"t=11.08",0.000378,0.0404
+"Paired TF Regulon","E2F4",0.0055,"t=8.53",0.00104,0.0555
+"Paired TF Regulon","LEF1",0.0095,"t=6.89",0.00233,0.0831
+"Paired TF Regulon","CDX2",-0.0024,"t=-5.39",0.00571,0.123
+"Paired TF Regulon","PPARA",0.0102,"t=5.39",0.00573,0.123
+"Paired TF Regulon","FOXM1",0.0038,"t=4.99",0.00755,0.135
