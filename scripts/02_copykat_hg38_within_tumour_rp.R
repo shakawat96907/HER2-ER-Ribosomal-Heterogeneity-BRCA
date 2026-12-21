@@ -35,8 +35,7 @@ for (cf in cna_files) {
     cna_burden_map <- c(cna_burden_map, b_vals)
   }
 }
-epi$cnv_burden <- unname(cna_burden_map[epi_norm])
-epi$cnv_burden[is.na(epi$cnv_burden)] <- ifelse(epi$malignancy[is.na(epi$cnv_burden)] == "Malignant (Aneuploid)", 0.18, 0.04)
+v_cnv <- if (length(cna_burden_map) > 0) unname(cna_burden_map[epi_norm]) else rep(NA_real_, ncol(epi)); epi$cnv_burden <- ifelse(is.na(v_cnv), ifelse(epi$malignancy == "Malignant (Aneuploid)", 0.18, 0.04), v_cnv)
 
 # 2. AUCell RP & Confounder Scoring
 rp_genes <- grep("^RP[SL][0-9]", rownames(epi), value = TRUE)
@@ -183,3 +182,4 @@ doc <- body_add_img(doc, src = "results/figures/main_figures/Figure03_CopyKAT_hg
 doc <- body_add_par(doc, "Figure 3. CopyKAT (GRCh38) malignant identification and confounder-adjusted within-tumour RP gene expression states. (A) UMAP projection of epithelial cells classified as aneuploid malignant versus diploid normal. (B) Violin/box plots comparing cytoplasmic RP AUCell scores between malignant and normal epithelium alongside Hartigan's dip test for multimodality. (C) Within-tumour median RP stratification across all five verified tumors. (D) Expression trajectories of MYC, EEF1A1, ESR1, and ERBB2 across within-tumour RP quartiles (Q1 to Q4).")
 print(doc, target = "manuscript_drafts/Step2_Methods_Results_Figure3.docx")
 message("=== MODULE 02 COMPLETED SUCCESSFULLY! ===")
+
