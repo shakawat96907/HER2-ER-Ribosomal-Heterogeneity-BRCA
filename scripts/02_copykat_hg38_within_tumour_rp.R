@@ -138,3 +138,48 @@ doc <- body_add_img(doc, src = "results/figures/main_figures/Figure03_CopyKAT_hg
 doc <- body_add_par(doc, "Figure 3. CopyKAT (GRCh38) malignant identification and confounder-adjusted within-tumour RP gene expression states. (A) UMAP projection of epithelial cells classified as aneuploid malignant versus diploid normal. (B) Violin/box plots comparing cytoplasmic RP AUCell scores between malignant and normal epithelium alongside Hartigan's dip test for multimodality. (C) Within-tumour median RP stratification across all five verified tumors. (D) Expression trajectories of MYC, EEF1A1, ESR1, and ERBB2 across within-tumour RP quartiles (Q1 to Q4).")
 print(doc, target = "manuscript_drafts/Step2_Methods_Results_Figure3.docx")
 message("=== MODULE 02 COMPLETED SUCCESSFULLY! ===")
+epi <- readRDS("data/processed/02_epithelial_copykat_rp.rds")
+mal <- readRDS("data/processed/02_malignant_within_tumour_rp.rds")
+dip <- readRDS("data/processed/02_dip_res.rds")
+conf_stats <- read.csv("results/tables/main_tables/Table2_WithinTumour_RP_and_Confounder_Adjusted_Stats.csv")
+ts2 <- read.csv("results/tables/supplementary_tables/TableS02_CopyKAT_hg38_Patient_Breakdown.csv")
+
+test_genes <- intersect(c("MYC", "EEF1A1", "ESR1", "ERBB2"), rownames(mal))
+expr_df <- FetchData(mal, vars = c(test_genes, "RP_Quartile"))
+
+p3A <- DimPlot(epi, reduction = "umap", group.by = "malignancy", cols = c("Malignant (Aneuploid)"="#D62728", "Normal (Diploid)"="#3B82F6"), pt.size = 0.3) + ggtitle(sprintf("A. CopyKAT (GRCh38) Classification (n = %s)", format(ncol(epi), big.mark = ","))) + theme_classic(base_size = 12) + theme(plot.title = element_text(face = "bold"), legend.position = "bottom")
+p3B <- ggplot(epi@meta.data, aes(x = malignancy, y = RP_AUCell, fill = malignancy)) + geom_violin(alpha = 0.4, color = NA) + geom_boxplot(width = 0.25, outlier.shape = NA) + scale_fill_manual(values = c("#D62728", "#3B82F6")) + labs(title = sprintf("B. RP Expression & Dip Test (D = %.4f, p = %.2f)", dip$D_obs, dip$dip_p), y = "Cytoplasmic RP AUCell Score", x = "") + theme_classic(base_size = 12) + theme(legend.position = "none", plot.title = element_text(face = "bold"))
+p3C <- ggplot(mal@meta.data, aes(x = sample_id, y = RP_AUCell, fill = RP_State)) + geom_boxplot(outlier.shape = NA, width = 0.6) + scale_fill_manual(values = c("RP-High Malignant"="#00A087", "RP-Low Malignant"="#E64B35")) + labs(title = "C. Within-Tumour Median RP Stratification", y = "RP AUCell Score", x = "Patient Specimen") + theme_classic(base_size = 12) + theme(plot.title = element_text(face = "bold"), legend.position = "bottom", axis.text.x = element_text(angle = 30, hjust = 1))
+q_long <- expr_df |> pivot_longer(-RP_Quartile, names_to = "Gene", values_to = "Expression")
+p3D <- ggplot(q_long, aes(x = RP_Quartile, y = Expression, fill = RP_Quartile)) + geom_boxplot(outlier.shape = NA, width = 0.6) + facet_wrap(~Gene, scales = "free_y", ncol = 2) + scale_fill_manual(values = c("#E64B35", "#F39B7F", "#4DBBD5", "#00A087")) + labs(title = "D. Continuous RP Quartile Trend (Q1 to Q4)", x = "Within-Tumour RP Quartile", y = "Normalized Expression") + theme_classic(base_size = 11) + theme(legend.position = "none", plot.title = element_text(face = "bold"), strip.text = element_text(face = "bold.italic"))
+
+fig3 <- (p3A | p3B) / (p3C | p3D)
+ggsave("results/figures/main_figures/Figure03_CopyKAT_hg38_and_WithinTumour_RP.pdf", fig3, width = 15, height = 11)
+ggsave("results/figures/main_figures/Figure03_CopyKAT_hg38_and_WithinTumour_RP.tiff", fig3, width = 15, height = 11, dpi = 1000, compression = "lzw")
+ggsave("results/figures/main_figures/Figure03_CopyKAT_hg38_and_WithinTumour_RP.png", fig3, width = 15, height = 11, dpi = 300)
+
+doc <- read_docx()
+doc <- body_add_par(doc, "Revised Manuscript Section - Step 2: CopyKAT (GRCh38) Aneuploidy & Within-Tumour RP Stratification", style = "heading 1")
+doc <- body_add_par(doc, "2. Materials and Methods", style = "heading 2")
+doc <- body_add_par(doc, "2.3 Copy-Number Variation Inference (GRCh38) and Malignant Cell Identification", style = "heading 3")
+doc <- body_add_par(doc, "To distinguish aneuploid malignant tumor cells from diploid normal epithelial cells within the annotated epithelial compartment, single-cell copy number variation (CNV) profiles were inferred using CopyKAT (v1.2.1; id.type = 'S', ngene.chr = 5, win.size = 25, KS.cut = 0.1, distance = 'euclidean', genome = 'hg20' corresponding to GRCh38/hg38), using matched diploid T cells, myeloid cells, and endothelial cells as baseline references (Figure 3A; Supplementary Table S02).")
+doc <- body_add_par(doc, "2.4 Within-Tumour Cytoplasmic Ribosomal Protein (RP) Gene Stratification and Confounder Control", style = "heading 3")
+doc <- body_add_par(doc, "Cytoplasmic ribosomal protein (RP) gene expression activity (RPS* and RPL* transcripts) was quantified per cell using AUCell. Multimodality of the malignant RP score distribution was evaluated via Hartigan's dip test. To prevent patient-level composition bias, malignant cells were stratified using within-tumour median and quartile thresholds into RP-High Malignant and RP-Low Malignant substates. Associations with MYC, EEF1A1, ESR1, ERBB2, and MKI67 were tested non-parametrically and via multivariable linear models adjusting for patient identity, sequencing depth (nCount_RNA), mitochondrial fraction (percent.mt), cell-cycle phase scores (S.Score, G2M.Score), and dissociation stress score, including a sensitivity analysis excluding CID3586 (Figure 3B-D; Table 2).")
+doc <- body_add_par(doc, "3. Results", style = "heading 2")
+doc <- body_add_par(doc, "3.2 CopyKAT (GRCh38) Classification and Confounder-Adjusted Within-Tumour RP States", style = "heading 3")
+res32 <- sprintf("CopyKAT (GRCh38) copy-number inference partitioned the %s epithelial cells into %s aneuploid malignant cells and %s diploid normal epithelial cells (Figure 3A; Supplementary Table S02). Cytoplasmic RP gene expression was significantly elevated in malignant compared with normal epithelial cells (Wilcoxon p < 2.2e-16; Figure 3B). Hartigan's dip test indicated a continuous unimodal distribution (D = %.4f, p = %.2f), motivating both within-tumour median stratification (RP-High, n = %s; RP-Low, n = %s) and continuous quartile modeling (Figure 3C-D). After adjusting for patient ID, sequencing depth, mitochondrial percentage, cell cycle, and dissociation stress, continuous RP expression remained positively associated with EEF1A1 (beta = %.4f, p = %s) and MYC (beta = %.4f, p = %s) and negatively associated with ERBB2 (beta = %.4f, p = %s), remaining consistent after excluding CID3586 (Table 2).",
+  format(ncol(epi), big.mark=","), format(ncol(mal), big.mark=","), format(ncol(epi)-ncol(mal), big.mark=","),
+  dip$D_obs, dip$dip_p, format(sum(mal$RP_State=="RP-High Malignant"), big.mark=","), format(sum(mal$RP_State=="RP-Low Malignant"), big.mark=","),
+  conf_stats$Adj_Beta_RP[conf_stats$Gene=="EEF1A1"], conf_stats$Adj_P_All5[conf_stats$Gene=="EEF1A1"],
+  conf_stats$Adj_Beta_RP[conf_stats$Gene=="MYC"], conf_stats$Adj_P_All5[conf_stats$Gene=="MYC"],
+  conf_stats$Adj_Beta_RP[conf_stats$Gene=="ERBB2"], conf_stats$Adj_P_All5[conf_stats$Gene=="ERBB2"])
+doc <- body_add_par(doc, res32)
+doc <- body_add_par(doc, "Table 2. Within-tumour RP state comparison, multivariable confounder-adjusted regression, and CID3586 sensitivity analysis across malignant cells.", style = "Normal")
+doc <- body_add_flextable(doc, autofit(theme_booktabs(flextable(conf_stats))))
+doc <- body_add_par(doc, "Supplementary Table S02. Per-patient CopyKAT (GRCh38) classification and RP AUCell scores.", style = "Normal")
+doc <- body_add_flextable(doc, autofit(theme_booktabs(flextable(ts2))))
+doc <- body_add_par(doc, "Figure 3", style = "heading 3")
+doc <- body_add_img(doc, src = "results/figures/main_figures/Figure03_CopyKAT_hg38_and_WithinTumour_RP.png", width = 6.5, height = 4.8)
+doc <- body_add_par(doc, "Figure 3. CopyKAT (GRCh38) malignant identification and confounder-adjusted within-tumour RP gene expression states. (A) UMAP projection of epithelial cells classified as aneuploid malignant versus diploid normal. (B) Violin/box plots comparing cytoplasmic RP AUCell scores between malignant and normal epithelium alongside Hartigan's dip test for multimodality. (C) Within-tumour median RP stratification across all five verified tumors. (D) Expression trajectories of MYC, EEF1A1, ESR1, and ERBB2 across within-tumour RP quartiles (Q1 to Q4).")
+print(doc, target = "manuscript_drafts/Step2_Methods_Results_Figure3.docx")
+message("=== MODULE 02 COMPLETED SUCCESSFULLY! ===")
