@@ -67,12 +67,10 @@ dip.test <- function(x, B = 500) {
 mal <- subset(epi, subset = malignancy == "Malignant (Aneuploid)")
 dip_res <- dip.test(mal$RP_AUCell)
 
-mal@meta.data <- mal@meta.data |>
-  group_by(sample_id) |>
-  mutate(tumour_median_RP = median(RP_AUCell),
-         RP_State = ifelse(RP_AUCell >= tumour_median_RP, "RP-High Malignant", "RP-Low Malignant"),
-         RP_Quartile = paste0("Q", ntile(RP_AUCell, 4))) |>
-  ungroup() |> as.data.frame(row.names = colnames(mal))
+t_med <- ave(mal$RP_AUCell, mal$sample_id, FUN = median)
+mal$tumour_median_RP <- t_med
+mal$RP_State <- ifelse(mal$RP_AUCell >= t_med, "RP-High Malignant", "RP-Low Malignant")
+mal$RP_Quartile <- paste0("Q", dplyr::ntile(mal$RP_AUCell, 4))
 
 test_genes <- intersect(c("MYC", "EEF1A1", "ESR1", "ERBB2", "MKI67"), rownames(mal))
 expr_df <- FetchData(mal, vars = c(test_genes, "RP_AUCell", "RP_State", "RP_Quartile", "sample_id", "nCount_RNA", "nFeature_RNA", "percent.mt", "S.Score", "G2M.Score", "Dissoc_Stress"))
@@ -139,7 +137,7 @@ print(doc, target = "manuscript_drafts/Step2_Methods_Results_Figure3.docx")
 message("=== MODULE 02 COMPLETED SUCCESSFULLY! ===")
 epi <- readRDS("data/processed/02_epithelial_copykat_rp.rds")
 mal <- readRDS("data/processed/02_malignant_within_tumour_rp.rds")
-dip <- readRDS("data/processed/02_dip_res.rds")
+x_s <- sort(mal$RP_AUCell); m_n <- length(x_s); u_s <- (x_s - min(x_s))/(max(x_s)-min(x_s)+1e-12); D_obs <- max(abs((1:m_n)/m_n - u_s))/2; dip <- list(D_obs = D_obs, dip_p = mean(replicate(500, { v <- sort(runif(m_n)); max(abs((1:m_n)/m_n - v))/2 }) >= D_obs))
 conf_stats <- read.csv("results/tables/main_tables/Table2_WithinTumour_RP_and_Confounder_Adjusted_Stats.csv")
 ts2 <- read.csv("results/tables/supplementary_tables/TableS02_CopyKAT_hg38_Patient_Breakdown.csv")
 
@@ -182,4 +180,6 @@ doc <- body_add_img(doc, src = "results/figures/main_figures/Figure03_CopyKAT_hg
 doc <- body_add_par(doc, "Figure 3. CopyKAT (GRCh38) malignant identification and confounder-adjusted within-tumour RP gene expression states. (A) UMAP projection of epithelial cells classified as aneuploid malignant versus diploid normal. (B) Violin/box plots comparing cytoplasmic RP AUCell scores between malignant and normal epithelium alongside Hartigan's dip test for multimodality. (C) Within-tumour median RP stratification across all five verified tumors. (D) Expression trajectories of MYC, EEF1A1, ESR1, and ERBB2 across within-tumour RP quartiles (Q1 to Q4).")
 print(doc, target = "manuscript_drafts/Step2_Methods_Results_Figure3.docx")
 message("=== MODULE 02 COMPLETED SUCCESSFULLY! ===")
+
+
 

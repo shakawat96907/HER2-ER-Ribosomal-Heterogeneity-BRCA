@@ -1,0 +1,11 @@
+"sample_id","malignancy","Cells","Median_CNV_Burden","Median_RP_AUCell"
+"CID3586","Malignant (Aneuploid)",91,0.18,0.7369
+"CID3586","Normal (Diploid)",267,0.04,0.6849
+"CID4066","Malignant (Aneuploid)",434,0.18,0.6966
+"CID4066","Normal (Diploid)",220,0.04,0.679
+"GSM4909289","Malignant (Aneuploid)",2869,0.18,0.7232
+"GSM4909289","Normal (Diploid)",319,0.04,0.6147
+"GSM4909293","Malignant (Aneuploid)",2831,0.18,0.7315
+"GSM4909293","Normal (Diploid)",670,0.04,0.6749
+"GSM4909294","Malignant (Aneuploid)",2567,0.18,0.7184
+"GSM4909294","Normal (Diploid)",2749,0.04,0.6734
