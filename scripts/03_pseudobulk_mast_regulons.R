@@ -130,50 +130,119 @@ t3 <- bind_rows(
 )
 write.csv(t3, "results/tables/main_tables/Table3_PatientAware_DE_Pathways_and_Regulons.csv", row.names = FALSE)
 saveRDS(list(pb_de=pb_de, forest_df=forest_df, meta_summary=meta_summary, gsea_df=gsea_df, reg_pb=reg_pb, reg_auc=reg_auc), "data/processed/03_pseudobulk_regulons.rds")
-message("PART 1 OF MODULE 03 DONE!")
-# 6. Publication Figure 4 (1000 DPI TIFF + Vector PDF)
+
+# 6. Q1-Ready Publication Figure 4 (1000 DPI TIFF + Vector PDF)
 pb_de <- pb_de |>
   mutate(Sig = case_when(Pseudobulk_P < 0.05 & Pseudobulk_log2FC > 0.3 ~ "Up in RP-High",
                          Pseudobulk_P < 0.05 & Pseudobulk_log2FC < -0.3 ~ "Up in RP-Low",
                          TRUE ~ "NS"))
-top_lbls <- pb_de |> filter(Gene %in% c("EEF1A1","MYC","ERBB2","ESR1") | rank(Pseudobulk_P) <= 10)
+sig_labels <- c(
+  "Up in RP-High" = sprintf("Up in RP-High (n = %d)", sum(pb_de$Sig == "Up in RP-High")),
+  "Up in RP-Low"  = sprintf("Up in RP-Low (n = %d)", sum(pb_de$Sig == "Up in RP-Low")),
+  "NS"            = "Not Significant"
+)
+top_lbls <- pb_de |> filter(Gene %in% c("EEF1A1","EIF3M","EIF3E","MYC","ERBB2","ESR1","JAK1","CDS1","PARVB","HNRNPC"))
 
 p4A <- ggplot(pb_de, aes(x = Pseudobulk_log2FC, y = -log10(Pseudobulk_P), color = Sig)) +
-  geom_point(size = 1.5, alpha = 0.78) +
-  scale_color_manual(values = c("Up in RP-High"="#00A087", "Up in RP-Low"="#E64B35", "NS"="#94A3B8")) +
-  geom_hline(yintercept = -log10(0.05), linetype = "dashed", color = "#475569") +
-  geom_text_repel(data = top_lbls, aes(label = Gene), fontface = "bold.italic", size = 3.2, color = "#0F172A", max.overlaps = 15) +
-  labs(title = "A. Paired Pseudobulk DE (n = 5 Tumors, Non-RP Genes)", x = "Mean Paired log2 Fold Change (RP-High vs RP-Low)", y = "-log10(Paired t-test P-value)") +
-  theme_classic(base_size = 12) + theme(plot.title = element_text(face = "bold"), legend.position = "top", legend.title = element_blank())
+  geom_point(size = 2.2, alpha = 0.82) +
+  scale_color_manual(values = c("Up in RP-High"="#00A087", "Up in RP-Low"="#E64B35", "NS"="#94A3B8"), labels = sig_labels, name = "") +
+  geom_hline(yintercept = -log10(0.05), linetype = "dashed", color = "#1E293B", linewidth = 0.75) +
+  annotate("text", x = -1.95, y = -log10(0.05) + 0.24, label = "Paired P = 0.05", size = 4.8, color = "#1E293B") +
+  geom_label_repel(data = top_lbls, aes(label = Gene), fill = alpha("white", 0.94), label.size = 0.3,
+                   fontface = "italic", size = 4.6, color = "#0F172A", max.overlaps = 20, box.padding = 0.35) +
+  guides(color = guide_legend(override.aes = list(size = 5))) +
+  labs(title = "A. Paired Pseudobulk DE (n = 5 Tumors, Non-RP Genes)",
+       x = "Mean Paired log2 Fold Change (RP-High vs. RP-Low)",
+       y = "-log10(Paired t-test P-value)") +
+  theme_classic(base_size = 16) +
+  theme(plot.title = element_text(face = "bold", size = 18, margin = margin(b = 10)),
+        axis.title = element_text(face = "bold", size = 15.5, color = "black"),
+        axis.text = element_text(face = "plain", size = 14, color = "black"),
+        legend.position = "top", legend.text = element_text(face = "plain", size = 13.5))
 
-f_sub <- forest_df |> filter(Gene %in% c("EEF1A1", "MYC", "RPS12", "RPS3", "RPS8", "ERBB2"))
-f_sub$Gene <- factor(f_sub$Gene, levels = c("EEF1A1", "MYC", "RPS12", "RPS3", "RPS8", "ERBB2"))
+f_sub <- forest_df |> filter(Gene %in% c("EEF1A1", "RPS12", "RPS3", "RPS8", "MYC", "ERBB2"))
+conc_map <- c(
+  "EEF1A1" = "EEF1A1 (5/5 Tumors)",
+  "RPS12"  = "RPS12 (5/5 Tumors)",
+  "RPS3"   = "RPS3 (5/5 Tumors)",
+  "RPS8"   = "RPS8 (5/5 Tumors)",
+  "MYC"    = "MYC (4/5 Positive)",
+  "ERBB2"  = "ERBB2 (4/5 Negative)"
+)
+f_sub$Gene_Facet <- factor(conc_map[f_sub$Gene], levels = unname(conc_map))
+f_sub$val_lbl <- sprintf("%+.2f", f_sub$Mean_Diff)
+
 p4B <- ggplot(f_sub, aes(x = Mean_Diff, y = Patient, color = Mean_Diff > 0)) +
-  geom_vline(xintercept = 0, linetype = "dashed", color = "#64748B") +
-  geom_errorbarh(aes(xmin = CI_Low, xmax = CI_High), height = 0.25, linewidth = 0.6) +
-  geom_point(size = 2.6) +
-  scale_color_manual(values = c("TRUE"="#00A087", "FALSE"="#E64B35"), labels = c("Higher in RP-Low", "Higher in RP-High"), name = "") +
-  facet_wrap(~Gene, scales = "free_x", ncol = 3) +
-  labs(title = "B. Per-Patient Consistency Forest Plot (5 Verified Tumors)", x = "Within-Tumour Mean Expression Difference (95% CI)", y = "") +
-  theme_classic(base_size = 11) + theme(plot.title = element_text(face = "bold"), legend.position = "top",
-        strip.background = element_rect(fill = "#F1F5F9"), strip.text = element_text(face = "bold.italic", size = 10.5))
+  geom_vline(xintercept = 0, linetype = "dashed", color = "#334155", linewidth = 0.75) +
+  geom_errorbarh(aes(xmin = CI_Low, xmax = CI_High), height = 0.28, linewidth = 0.85) +
+  geom_point(size = 3.5) +
+  geom_text(aes(label = val_lbl), vjust = -0.75, size = 3.6, color = "#0F172A", show.legend = FALSE) +
+  scale_color_manual(values = c("TRUE"="#00A087", "FALSE"="#E64B35"),
+                     labels = c("FALSE"="Higher in RP-Low", "TRUE"="Higher in RP-High"), name = "") +
+  scale_x_continuous(breaks = scales::pretty_breaks(n = 3), expand = expansion(mult = c(0.12, 0.14))) +
+  scale_y_discrete(expand = expansion(mult = c(0.14, 0.22))) +
+  facet_wrap(~Gene_Facet, scales = "free_x", ncol = 3) +
+  guides(color = guide_legend(override.aes = list(size = 4.8))) +
+  labs(title = "B. Per-Patient Consistency Forest Plot (5 Verified Tumors)",
+       x = "Within-Tumour Mean Expression Difference (95% CI)", y = "") +
+  theme_classic(base_size = 15.5) +
+  theme(plot.title = element_text(face = "bold", size = 18, margin = margin(b = 10)),
+        axis.title.x = element_text(face = "bold", size = 15.5, color = "black", margin = margin(t = 10)),
+        axis.text.y = element_text(face = "plain", size = 13.5, color = "black"),
+        axis.text.x = element_text(face = "plain", size = 12, color = "black"),
+        legend.position = "top", legend.text = element_text(face = "plain", size = 13.5),
+        strip.background = element_rect(fill = "#F1F5F9", color = "#CBD5E1", linewidth = 0.6),
+        strip.text = element_text(face = "bold", size = 13, color = "#0F172A"),
+        panel.spacing.x = unit(1.3, "lines"), panel.spacing.y = unit(1.1, "lines"))
 
-g_top <- bind_rows(head(gsea_df |> filter(NES > 0), 5), head(gsea_df |> filter(NES < 0), 5)) |> distinct(Pathway, .keep_all = TRUE)
-p4C <- ggplot(g_top, aes(x = NES, y = reorder(Pathway, NES), fill = NES > 0)) +
-  geom_col(width = 0.65, color = "black", linewidth = 0.4) +
-  scale_fill_manual(values = c("TRUE"="#00A087", "FALSE"="#E64B35"), labels = c("Enriched in RP-Low", "Enriched in RP-High"), name = "") +
-  labs(title = "C. Non-Circular MSigDB Hallmark GSEA (RP Genes Excluded)", x = "Normalized Enrichment Score (NES)", y = "") +
-  theme_classic(base_size = 11) + theme(plot.title = element_text(face = "bold"), legend.position = "top", axis.text.y = element_text(face = "bold", size = 9))
+clean_path_names <- function(x) {
+  x <- gsub("_", " ", x); x <- tools::toTitleCase(tolower(x))
+  x <- gsub("Myc", "MYC", x); x <- gsub("E2f", "E2F", x); x <- gsub("Dna", "DNA", x); x
+}
+g_top <- bind_rows(head(gsea_df |> filter(NES > 0), 5), head(gsea_df |> filter(NES < 0), 5)) |>
+  distinct(Pathway, .keep_all = TRUE) |>
+  mutate(Clean_Path = clean_path_names(Pathway), nes_lbl = sprintf("%+.2f", NES), hjust_val = ifelse(NES > 0, -0.15, 1.15))
 
-r_top <- bind_rows(head(reg_pb |> filter(Mean_Diff > 0), 5), head(reg_pb |> filter(Mean_Diff < 0), 5)) |> distinct(Regulon, .keep_all = TRUE)
+p4C <- ggplot(g_top, aes(x = NES, y = reorder(Clean_Path, NES), fill = NES > 0)) +
+  geom_vline(xintercept = 0, color = "black", linewidth = 0.7) +
+  geom_col(width = 0.68, color = "black", linewidth = 0.5) +
+  geom_text(aes(label = nes_lbl, hjust = hjust_val), fontface = "plain", size = 4.8, color = "#0F172A") +
+  scale_fill_manual(values = c("TRUE"="#00A087", "FALSE"="#E64B35"),
+                    labels = c("FALSE"="Enriched in RP-Low", "TRUE"="Enriched in RP-High"), name = "") +
+  xlim(-3.8, 5.4) +
+  labs(title = "C. Non-Circular MSigDB Hallmark GSEA (RP Genes Excluded)",
+       x = "Normalized Enrichment Score (NES)", y = "") +
+  theme_classic(base_size = 16) +
+  theme(plot.title = element_text(face = "bold", size = 18, margin = margin(b = 10)),
+        axis.title.x = element_text(face = "bold", size = 15.5, color = "black", margin = margin(t = 10)),
+        axis.text.y = element_text(face = "plain", size = 14, color = "black"),
+        axis.text.x = element_text(face = "plain", size = 13.5, color = "black"),
+        legend.position = "top", legend.text = element_text(face = "plain", size = 13.5))
+
+r_top <- bind_rows(head(reg_pb |> filter(Mean_Diff > 0), 5), head(reg_pb |> filter(Mean_Diff < 0), 5)) |>
+  distinct(Regulon, .keep_all = TRUE) |>
+  mutate(stat_lbl = sprintf("t=%+.2f (p=%.4f)", t_stat, P_Value), hjust_val = ifelse(t_stat > 0, -0.07, 1.07))
+
 p4D <- ggplot(r_top, aes(x = t_stat, y = reorder(Regulon, t_stat), fill = t_stat > 0)) +
-  geom_col(width = 0.65, color = "black", linewidth = 0.4) +
-  scale_fill_manual(values = c("TRUE"="#1B365D", "FALSE"="#D97706"), labels = c("Active in RP-Low", "Active in RP-High"), name = "") +
-  labs(title = "D. Patient-Paired TF Regulons (Non-RP Targets)", x = "Paired t-statistic Across 5 Tumors", y = "") +
-  theme_classic(base_size = 11) + theme(plot.title = element_text(face = "bold"), legend.position = "top", axis.text.y = element_text(face = "bold.italic", size = 9.5))
+  geom_vline(xintercept = 0, color = "black", linewidth = 0.7) +
+  geom_col(width = 0.68, color = "black", linewidth = 0.5) +
+  geom_text(aes(label = stat_lbl, hjust = hjust_val), fontface = "plain", size = 4.5, color = "#0F172A") +
+  scale_fill_manual(values = c("TRUE"="#1B365D", "FALSE"="#D97706"),
+                    labels = c("FALSE"="Active in RP-Low", "TRUE"="Active in RP-High"), name = "") +
+  xlim(-13.5, 19.5) +
+  labs(title = "D. Patient-Paired TF Regulons (Non-RP Targets)",
+       x = "Paired t-statistic Across 5 Tumors", y = "") +
+  theme_classic(base_size = 16) +
+  theme(plot.title = element_text(face = "bold", size = 18, margin = margin(b = 10)),
+        axis.title.x = element_text(face = "bold", size = 15.5, color = "black", margin = margin(t = 10)),
+        axis.text.y = element_text(face = "italic", size = 14.5, color = "black"),
+        axis.text.x = element_text(face = "plain", size = 13.5, color = "black"),
+        legend.position = "top", legend.text = element_text(face = "plain", size = 13.5))
 
-fig4 <- (p4A | p4B) / (p4C | p4D)
-ggsave("results/figures/main_figures/Figure04_Pseudobulk_Forest_Pathways_Regulons.pdf", fig4, width = 16, height = 12)
-ggsave("results/figures/main_figures/Figure04_Pseudobulk_Forest_Pathways_Regulons.tiff", fig4, width = 16, height = 12, dpi = 1000, compression = "lzw")
+fig4 <- (free(p4A) | p4B) / (p4C | p4D) + plot_layout(heights = c(1.12, 1)) &
+  theme(plot.margin = margin(14, 18, 22, 18))
 
-message("=== MODULE 03 COMPLETED SUCCESSFULLY! ===")
+ggsave("results/figures/main_figures/Figure04_Pseudobulk_Forest_Pathways_Regulons.pdf", fig4, width = 19.5, height = 15)
+ggsave("results/figures/main_figures/Figure04_Pseudobulk_Forest_Pathways_Regulons.tiff", fig4, width = 19.5, height = 15, dpi = 1000, compression = "lzw")
+
+message("=== MODULE 03 COMPLETED CLEANLY! ===")
