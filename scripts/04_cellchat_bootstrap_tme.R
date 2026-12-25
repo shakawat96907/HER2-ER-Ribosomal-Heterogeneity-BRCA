@@ -195,3 +195,115 @@ ggsave("results/figures/main_figures/Figure05_Bootstrap_CellChat_TME.png", fig5,
 
 
 
+# 3. Q1-Ready Publication Figure 5 (1000 DPI TIFF + Vector PDF)
+# Panel 5A: Enlarged, crisp Interaction Strength Heatmap
+w_df <- as.data.frame(as.table(mean_weight_mat))
+colnames(w_df) <- c("Source", "Target", "Mean_Weight")
+
+p5A <- ggplot(w_df, aes(x = Target, y = Source, fill = Mean_Weight)) +
+  geom_tile(color = "white", linewidth = 0.7) +
+  geom_text(aes(label = sprintf("%.2f", Mean_Weight),
+                color = Mean_Weight > max(Mean_Weight) * 0.52),
+            size = 4.3, show.legend = FALSE) +
+  scale_color_manual(values = c("FALSE"="#0F172A", "TRUE"="white")) +
+  scale_fill_gradientn(colors = c("#F8FAFC", "#BAE6FD", "#0284C7", "#1E3A8A"), name = "Mean Weight") +
+  labs(title = "A. Bootstrap Mean Interaction Strength (10 Seeds)",
+       x = "Receiver Compartment", y = "Sender Compartment") +
+  theme_classic(base_size = 16) +
+  theme(plot.title = element_text(face = "bold", size = 18, margin = margin(b = 10)),
+        axis.title = element_text(face = "bold", size = 15.5, color = "black"),
+        axis.text.x = element_text(angle = 35, hjust = 1, size = 13.5, color = "black"),
+        axis.text.y = element_text(size = 13.5, color = "black"),
+        legend.title = element_text(face = "bold", size = 13),
+        legend.text = element_text(size = 12))
+
+# Panel 5B: Non-overlapping Hub Topology with generous spacing & leader lines
+out_df <- data.frame(
+  Lineage = rownames(mean_weight_mat),
+  Outgoing = rowSums(mean_weight_mat),
+  Incoming = colSums(mean_weight_mat)
+)
+
+p5B <- ggplot(out_df, aes(x = Outgoing, y = Incoming, color = grepl("Malignant", Lineage))) +
+  geom_point(size = 5.5, alpha = 0.92) +
+  geom_label_repel(aes(label = Lineage), fill = alpha("white", 0.95), label.size = 0.3,
+                   size = 4.6, color = "#0F172A", box.padding = 0.75, point.padding = 0.45,
+                   force = 5, max.overlaps = 20, min.segment.length = 0,
+                   segment.color = "#475569", segment.size = 0.6, show.legend = FALSE) +
+  scale_color_manual(values = c("TRUE"="#D62728", "FALSE"="#00A087"),
+                     labels = c("FALSE"="TME Stromal / Immune", "TRUE"="Malignant RP Substates"), name = "") +
+  scale_x_continuous(expand = expansion(mult = c(0.12, 0.18))) +
+  scale_y_continuous(expand = expansion(mult = c(0.12, 0.16))) +
+  guides(color = guide_legend(override.aes = list(size = 5.5))) +
+  labs(title = "B. Outgoing vs. Incoming Signaling Hub Topology",
+       x = "Total Outgoing Interaction Weight", y = "Total Incoming Interaction Weight") +
+  theme_classic(base_size = 16) +
+  theme(plot.title = element_text(face = "bold", size = 18, margin = margin(b = 10)),
+        axis.title = element_text(face = "bold", size = 15.5, color = "black"),
+        axis.text = element_text(size = 13.5, color = "black"),
+        legend.position = "top", legend.text = element_text(size = 13.5))
+
+# Panel 5C: Side-by-side separated Dot Plot with target compartment dividers
+top_lr_plot <- lr_summary |>
+  filter(source %in% c("RP-Low Malignant", "RP-High Malignant"),
+         target %in% c("Myeloid", "T cells", "NK cells", "B cells", "Fibroblasts")) |>
+  group_by(interaction_name_2) |> filter(max(Mean_Prob) >= 0.008) |> ungroup() |>
+  head(24)
+
+p5C <- ggplot(top_lr_plot, aes(x = target, y = interaction_name_2, size = Mean_Prob, color = source)) +
+  geom_vline(xintercept = seq(1.5, 4.5, by = 1), linetype = "dotted", color = "#CBD5E1", linewidth = 0.6) +
+  geom_point(position = position_dodge(width = 0.68), alpha = 0.9) +
+  scale_color_manual(values = c("RP-Low Malignant"="#E64B35", "RP-High Malignant"="#00A087"), name = "Sender:") +
+  scale_size_continuous(range = c(3.5, 9.2), name = "Mean Prob") +
+  guides(color = guide_legend(override.aes = list(size = 5.5))) +
+  labs(title = "C. Malignant-to-TME Ligand-Receptor Axes (>=5/10 Seeds)",
+       x = "Target TME Compartment", y = "Ligand-Receptor Pair") +
+  theme_classic(base_size = 16) +
+  theme(plot.title = element_text(face = "bold", size = 18, margin = margin(b = 10)),
+        axis.title = element_text(face = "bold", size = 15.5, color = "black"),
+        axis.text.x = element_text(angle = 30, hjust = 1, size = 13.5, color = "black"),
+        axis.text.y = element_text(size = 12.5, color = "black"),
+        legend.title = element_text(face = "bold", size = 12.5),
+        legend.text = element_text(size = 12))
+
+# Panel 5D: Conserved MIF vs Significantly Remodeled Axes with P-value / NS badges!
+sel_axes <- bind_rows(
+  mif_comp |> filter(pathway_name == "MIF") |> head(3),
+  mif_comp |> filter(Boot_Paired_P < 0.001) |> head(4)
+) |>
+  distinct(interaction_name_2, target, .keep_all = TRUE) |>
+  mutate(
+    Axis_Target = paste0(interaction_name_2, " -> ", target),
+    p_badge = ifelse(Boot_Paired_P < 0.001, sprintf("p = %.1e", Boot_Paired_P), sprintf("p = %.2f (NS)", Boot_Paired_P)),
+    max_p = pmax(Mean_RPLow, Mean_RPHigh)
+  )
+
+bar_5d <- sel_axes |>
+  pivot_longer(cols = c(Mean_RPLow, Mean_RPHigh), names_to = "Substate", values_to = "Prob") |>
+  mutate(Substate = ifelse(Substate == "Mean_RPLow", "RP-Low Malignant", "RP-High Malignant"))
+
+p5D <- ggplot(bar_5d, aes(x = Prob, y = reorder(Axis_Target, max_p), fill = Substate)) +
+  geom_col(position = position_dodge(width = 0.72), width = 0.65, color = "black", linewidth = 0.45) +
+  geom_text(data = sel_axes, aes(x = max_p + 0.004, y = reorder(Axis_Target, max_p), label = p_badge),
+            inherit.aes = FALSE, hjust = 0, size = 4.1, color = "#0F172A") +
+  scale_fill_manual(values = c("RP-Low Malignant"="#E64B35", "RP-High Malignant"="#00A087"), name = "") +
+  scale_x_continuous(expand = expansion(mult = c(0, 0.30))) +
+  labs(title = "D. Shared MIF vs. Differential TME Axes (With Paired P)",
+       x = "Mean Communication Probability (10 Seeds)", y = "") +
+  theme_classic(base_size = 16) +
+  theme(plot.title = element_text(face = "bold", size = 18, margin = margin(b = 10)),
+        axis.title.x = element_text(face = "bold", size = 15.5, color = "black", margin = margin(t = 8)),
+        axis.text.y = element_text(size = 12.5, color = "black"),
+        axis.text.x = element_text(size = 13, color = "black"),
+        legend.position = "top", legend.text = element_text(size = 13.5))
+
+fig5 <- (free(p5A) | p5B) / (free(p5C) | p5D) + plot_layout(heights = c(1.06, 1.08)) &
+  theme(plot.margin = margin(14, 18, 18, 18))
+
+ggsave("results/figures/main_figures/Figure05_Bootstrap_CellChat_TME.pdf", fig5, width = 20, height = 15.5)
+ggsave("results/figures/main_figures/Figure05_Bootstrap_CellChat_TME.tiff", fig5, width = 20, height = 15.5, dpi = 1000, compression = "lzw")
+ggsave("results/figures/main_figures/Figure05_Bootstrap_CellChat_TME.png", fig5, width = 20, height = 15.5, dpi = 300)
+
+
+message("=== MODULE 04 COMPLETED SUCCESSFULLY! ===")
+
