@@ -1,0 +1,16 @@
+"pathway_name","interaction_name_2","target","Detected_Seeds","Mean_RPLow","Mean_RPHigh","Boot_Paired_P"
+"MIF","MIF - (CD74+CXCR4)","B cells",10,0.18082,0.18137,0.403
+"MIF","MIF - (CD74+CXCR4)","Myeloid",10,0.16079,0.16129,0.401
+"MIF","MIF - (CD74+CD44)","Myeloid",10,0.13592,0.13636,0.401
+"APP","APP - CD74","Myeloid",10,0.12714,0.10727,9.51e-11
+"APP","APP - CD74","B cells",10,0.10309,0.0866,1.1e-10
+"MIF","MIF - (CD74+CXCR4)","NK cells",10,0.08731,0.08761,0.4
+"MIF","MIF - (CD74+CXCR4)","T cells",10,0.08187,0.08215,0.397
+"CypA","PPIA - BSG","Fibroblasts",10,0.06579,0.06846,8.88e-07
+"MK","MDK - NCL","Fibroblasts",10,0.05298,0.04463,4.62e-11
+"MIF","MIF - (CD74+CD44)","NK cells",10,0.04606,0.04623,0.393
+"MIF","MIF - (CD74+CD44)","T cells",10,0.04401,0.04417,0.392
+"APP","APP - (TREM2+TYROBP)","Myeloid",10,0.0368,0.03055,1.35e-10
+"MK","MDK - NCL","B cells",10,0.03424,0.02875,6.4e-11
+"MHC-I","HLA-C - CD8A","NK cells",10,0.03354,0.02885,4.45e-09
+"MK","MDK - NCL","NK cells",10,0.03161,0.02653,5.86e-11
