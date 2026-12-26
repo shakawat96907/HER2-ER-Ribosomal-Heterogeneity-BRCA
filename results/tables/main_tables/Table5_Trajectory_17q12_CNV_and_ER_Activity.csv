@@ -1,0 +1,6 @@
+"Target_Feature","RP_Adj_Beta","RP_Adj_P","Chr17q12_Beta","Chr17q12_P","Independent_of_17q12"
+"EEF1A1",4.5244,0,-0.0824,2.85e-53,"Yes (Robust)"
+"MYC",1.6859,1.77e-28,0.0119,0.0982,"Yes (Robust)"
+"ERBB2",-1.7169,1.94e-25,0.6367,0,"Yes (Robust)"
+"ER_Target_AUCell",0.1386,6.55e-09,0.0139,2.44e-34,"Yes (Robust)"
+"CytoTRACE_Score",-0.3092,5.69e-54,0.0182,1.28e-81,"Yes (Robust)"
