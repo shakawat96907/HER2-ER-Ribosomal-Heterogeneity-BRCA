@@ -127,109 +127,125 @@ t5 <- lapply(outcomes, function(y) {
 write.csv(t5, "results/tables/main_tables/Table5_Trajectory_17q12_CNV_and_ER_Activity.csv", row.names = FALSE)
 
 # 7. Q1-Grade Publication Figure 6 (1000 DPI TIFF + Vector PDF)
-# Panel 6A: CytoTRACE Differentiation Potential across RP Quartiles
-p6A <- ggplot(df_m, aes(x = mal$RP_Quartile, y = CytoTRACE_Score, fill = mal$RP_Quartile)) +
-  geom_violin(alpha = 0.4, color = NA, width = 0.7) +
-  geom_boxplot(width = 0.25, outlier.shape = NA, color = "black", linewidth = 0.6) +
+mal$Uniform_PT <- (rank(mal$Harmony_Pseudotime, ties.method = "average") - 1) / (ncol(mal) - 1)
+df_m$Uniform_PT <- mal$Uniform_PT
+# Panel 6A: CytoTRACE Differentiation Potential with Group Medians & Root Badge
+med_6a <- df_m |> group_by(RP_Quartile) |> summarise(med = median(CytoTRACE_Score), .groups = "drop")
+p6A <- ggplot(df_m, aes(x = RP_Quartile, y = CytoTRACE_Score, fill = RP_Quartile)) +
+  geom_violin(alpha = 0.35, color = NA, width = 0.72) +
+  geom_boxplot(width = 0.26, outlier.shape = NA, color = "black", linewidth = 0.65) +
+  geom_label(data = med_6a, aes(x = RP_Quartile, y = med, label = sprintf("%.2f", med)),
+             fill = "white", size = 3.8, label.size = 0.25, color = "#0F172A", show.legend = FALSE) +
+  annotate("label", x = 2.5, y = 1.04,
+           label = "Multivariable Adj. beta = -0.309, p = 5.69e-54",
+           fill = "#F8FAFC", color = "#0F172A", size = 4.3, label.size = 0.35) +
+  annotate("text", x = 1, y = 0.92, label = "Trajectory Root", size = 3.9, color = "#991B1B") +
   scale_fill_manual(values = c("#E64B35", "#F39B7F", "#4DBBD5", "#00A087")) +
-  annotate("text", x = 2.5, y = 1.05, label = sprintf("Adj. beta = %+.3f, p = %.1e", t5$RP_Adj_Beta[t5$Target_Feature=="CytoTRACE_Score"], t5$RP_Adj_P[t5$Target_Feature=="CytoTRACE_Score"]), size = 4.3, color = "#0F172A") +
+  scale_x_discrete(labels = c("Q1\n(Lowest RP)", "Q2", "Q3", "Q4\n(Highest RP)")) +
   ylim(0, 1.12) +
   labs(title = "A. CytoTRACE Differentiation Potential Across RP Quartiles",
-       x = "Within-Tumour RP Quartile (Q1 -> Q4)", y = "CytoTRACE Stemness / Plasticity Score") +
-  theme_classic(base_size = 15.5) +
-  theme(legend.position = "none", plot.title = element_text(face = "bold", size = 17.5, margin = margin(b = 8)),
-        axis.title = element_text(face = "bold", size = 14.5, color = "black"),
-        axis.text = element_text(size = 13, color = "black"))
+       x = "Within-Tumour RP Quartile", y = "CytoTRACE Stemness / Plasticity Score") +
+  theme_classic(base_size = 16) +
+  theme(legend.position = "none",
+        plot.title = element_text(face = "bold", size = 18, margin = margin(b = 10)),
+        axis.title = element_text(face = "bold", size = 15, color = "black"),
+        axis.text = element_text(size = 13.5, color = "black"))
 
-# Panel 6B: Patient-Aware Harmony Pseudotime Dynamics (RP Score, EEF1A1, ERBB2, ER Targets)
+# Panel 6B: Smooth Rank-Uniform Harmony Pseudotime Curves with End-of-Line Labels
 pt_long <- df_m |>
   mutate(
-    `Cytoplasmic RP` = as.numeric(scale(RP_AUCell)),
-    `EEF1A1`         = as.numeric(scale(EEF1A1)),
-    `MYC`            = as.numeric(scale(MYC)),
-    `ERBB2`          = as.numeric(scale(ERBB2)),
-    `ER Target Score`= as.numeric(scale(ER_Target_AUCell))
+    `Cytoplasmic RP`  = as.numeric(scale(RP_AUCell)),
+    `EEF1A1`          = as.numeric(scale(EEF1A1)),
+    `MYC`             = as.numeric(scale(MYC)),
+    `ERBB2`           = as.numeric(scale(ERBB2)),
+    `ER Target Score` = as.numeric(scale(ER_Target_AUCell))
   ) |>
-  select(Harmony_Pseudotime, `Cytoplasmic RP`, `EEF1A1`, `MYC`, `ERBB2`, `ER Target Score`) |>
-  pivot_longer(-Harmony_Pseudotime, names_to = "Program", values_to = "Z_Score")
+  select(Uniform_PT, `Cytoplasmic RP`, `EEF1A1`, `MYC`, `ERBB2`, `ER Target Score`) |>
+  pivot_longer(-Uniform_PT, names_to = "Program", values_to = "Z_Score")
 
-p6B <- ggplot(pt_long, aes(x = Harmony_Pseudotime, y = Z_Score, color = Program)) +
-  geom_smooth(method = "gam", formula = y ~ s(x, bs = "cs"), se = TRUE, linewidth = 1.2, alpha = 0.18) +
-  scale_color_manual(values = c("Cytoplasmic RP"="#00A087", "EEF1A1"="#1B365D", "MYC"="#D97706", "ERBB2"="#E64B35", "ER Target Score"="#7C3AED"), name = "") +
-  labs(title = "B. Patient-Aware Harmony Pseudotime Transcriptional Dynamics",
+pal_6b <- c("Cytoplasmic RP"="#00A087", "EEF1A1"="#1B365D", "MYC"="#D97706",
+            "ERBB2"="#E64B35", "ER Target Score"="#7C3AED")
+
+# Compute smooth endpoints at PT = 0.98 for direct end-of-curve labels
+end_pts <- pt_long |>
+  filter(Uniform_PT >= 0.94) |>
+  group_by(Program) |>
+  summarise(Uniform_PT = 1.01, Z_Score = mean(Z_Score), .groups = "drop")
+
+p6B <- ggplot(pt_long, aes(x = Uniform_PT, y = Z_Score, color = Program)) +
+  geom_hline(yintercept = 0, linetype = "dotted", color = "#94A3B8", linewidth = 0.6) +
+  geom_smooth(method = "gam", formula = y ~ s(x, bs = "cs", k = 6), se = TRUE, linewidth = 1.35, alpha = 0.16) +
+  geom_text_repel(data = end_pts, aes(x = Uniform_PT, y = Z_Score, label = Program, color = Program),
+                  direction = "y", hjust = 0, nudge_x = 0.02, size = 4.1, segment.size = 0.4, show.legend = FALSE) +
+  scale_color_manual(values = pal_6b, name = "") +
+  scale_x_continuous(breaks = c(0, 0.25, 0.50, 0.75, 1.00), limits = c(0, 1.28)) +
+  guides(color = guide_legend(override.aes = list(linewidth = 2))) +
+  labs(title = "B. Patient-Aware Harmony Pseudotime Dynamics",
        x = "Harmony-Integrated Malignant Pseudotime (Root -> Translational State)",
        y = "Standardized Program Activity (Z-score)") +
-  theme_classic(base_size = 15.5) +
-  theme(plot.title = element_text(face = "bold", size = 17.5, margin = margin(b = 8)),
-        axis.title = element_text(face = "bold", size = 14.5, color = "black"),
-        axis.text = element_text(size = 13, color = "black"),
+  theme_classic(base_size = 16) +
+  theme(plot.title = element_text(face = "bold", size = 18, margin = margin(b = 10)),
+        axis.title = element_text(face = "bold", size = 15, color = "black"),
+        axis.text = element_text(size = 13.5, color = "black"),
         legend.position = "top", legend.text = element_text(size = 12))
 
-# Panel 6C: Chromosome 17q12 (ERBB2 Amplicon) CNV Dosage vs RP Substates across 5 Tumors
-df_m$RP_State <- factor(mal$RP_State, levels = c("RP-Low Malignant", "RP-High Malignant"))
+# Panel 6C: Chr17q12 CNV Dosage Control with Diploid Reference Line & Per-Tumor Wilcoxon P Badges
+df_m$RP_State <- factor(df_m$RP_State, levels = c("RP-Low Malignant", "RP-High Malignant"))
+cnv_p <- df_m |>
+  group_by(sample_id) |>
+  summarise(
+    pval = wilcox.test(Chr17q12_CNV[RP_State == "RP-High Malignant"],
+                       Chr17q12_CNV[RP_State == "RP-Low Malignant"])$p.value,
+    ymax = max(boxplot.stats(Chr17q12_CNV)$stats[5]),
+    .groups = "drop"
+  ) |>
+  mutate(lbl = case_when(pval < 0.001 ~ "***", pval < 0.01 ~ "**", pval < 0.05 ~ "*", TRUE ~ "NS"))
+
 p6C <- ggplot(df_m, aes(x = sample_id, y = Chr17q12_CNV, fill = RP_State)) +
-  geom_boxplot(outlier.shape = NA, width = 0.6, color = "black", linewidth = 0.55, position = position_dodge(0.7)) +
+  geom_hline(yintercept = 0, linetype = "dashed", color = "#475569", linewidth = 0.65) +
+  geom_boxplot(outlier.shape = NA, width = 0.62, color = "black", linewidth = 0.6, position = position_dodge(0.72)) +
+  geom_text(data = cnv_p, aes(x = sample_id, y = ymax + 0.35, label = lbl),
+            inherit.aes = FALSE, size = 4.3, color = "#0F172A") +
+  annotate("text", x = 0.6, y = 0.25, label = "Diploid Baseline (0.0)", hjust = 0, size = 3.8, color = "#475569") +
   scale_fill_manual(values = c("RP-Low Malignant"="#E64B35", "RP-High Malignant"="#00A087"), name = "") +
+  scale_y_continuous(expand = expansion(mult = c(0.06, 0.14))) +
   labs(title = "C. Chromosome 17q12 (ERBB2 Locus) Copy-Number Control",
        x = "Verified HER2+/ER+ Tumor Specimen", y = "CopyKAT Chr17q12 CNV Score") +
-  theme_classic(base_size = 15.5) +
-  theme(plot.title = element_text(face = "bold", size = 17.5, margin = margin(b = 8)),
-        axis.title = element_text(face = "bold", size = 14.5, color = "black"),
-        axis.text.x = element_text(angle = 25, hjust = 1, size = 12.5, color = "black"),
-        axis.text.y = element_text(size = 13, color = "black"),
-        legend.position = "top", legend.text = element_text(size = 13))
+  theme_classic(base_size = 16) +
+  theme(plot.title = element_text(face = "bold", size = 18, margin = margin(b = 10)),
+        axis.title = element_text(face = "bold", size = 15, color = "black"),
+        axis.text.x = element_text(angle = 25, hjust = 1, size = 13, color = "black"),
+        axis.text.y = element_text(size = 13.5, color = "black"),
+        legend.position = "top", legend.text = element_text(size = 13.5))
 
-# Panel 6D: Canonical ER Target Activity (GATA3/FOXA1/PGR/TFF1/GREB1) across RP Quartiles
-p6D <- ggplot(df_m, aes(x = mal$RP_Quartile, y = ER_Target_AUCell, fill = mal$RP_Quartile)) +
-  geom_violin(alpha = 0.4, color = NA, width = 0.7) +
-  geom_boxplot(width = 0.25, outlier.shape = NA, color = "black", linewidth = 0.6) +
+# Panel 6D: Canonical ER Target Activity with Group Medians & Large Multivariable Badge
+med_6d <- df_m |> group_by(RP_Quartile) |> summarise(med = median(ER_Target_AUCell), .groups = "drop")
+p6D <- ggplot(df_m, aes(x = RP_Quartile, y = ER_Target_AUCell, fill = RP_Quartile)) +
+  geom_violin(alpha = 0.35, color = NA, width = 0.72) +
+  geom_boxplot(width = 0.26, outlier.shape = NA, color = "black", linewidth = 0.65) +
+  geom_label(data = med_6d, aes(x = RP_Quartile, y = med, label = sprintf("%.2f", med)),
+             fill = "white", size = 3.8, label.size = 0.25, color = "#0F172A", show.legend = FALSE) +
+  annotate("label", x = 2.5, y = max(df_m$ER_Target_AUCell) * 1.07,
+           label = "Luminal ER Output Maintained (Adj. beta = +0.139, p = 6.55e-09)",
+           fill = "#F8FAFC", color = "#0F172A", size = 4.2, label.size = 0.35) +
   scale_fill_manual(values = c("#E64B35", "#F39B7F", "#4DBBD5", "#00A087")) +
-  annotate("text", x = 2.5, y = max(df_m$ER_Target_AUCell) * 1.06,
-           label = sprintf("ER Regulon Maintained (Adj. beta = %+.3f, p = %.1e)", t5$RP_Adj_Beta[t5$Target_Feature=="ER_Target_AUCell"], t5$RP_Adj_P[t5$Target_Feature=="ER_Target_AUCell"]),
-           size = 4.1, color = "#0F172A") +
-  scale_y_continuous(expand = expansion(mult = c(0.05, 0.14))) +
+  scale_x_discrete(labels = c("Q1\n(Lowest RP)", "Q2", "Q3", "Q4\n(Highest RP)")) +
+  scale_y_continuous(expand = expansion(mult = c(0.05, 0.16))) +
   labs(title = "D. Canonical ER Target Activity Across RP Quartiles",
-       x = "Within-Tumour RP Quartile (Q1 -> Q4)", y = "Canonical ER Target AUCell Score") +
-  theme_classic(base_size = 15.5) +
-  theme(legend.position = "none", plot.title = element_text(face = "bold", size = 17.5, margin = margin(b = 8)),
-        axis.title = element_text(face = "bold", size = 14.5, color = "black"),
-        axis.text = element_text(size = 13, color = "black"))
+       x = "Within-Tumour RP Quartile", y = "Canonical ER Target AUCell Score") +
+  theme_classic(base_size = 16) +
+  theme(legend.position = "none",
+        plot.title = element_text(face = "bold", size = 18, margin = margin(b = 10)),
+        axis.title = element_text(face = "bold", size = 15, color = "black"),
+        axis.text = element_text(size = 13.5, color = "black"))
 
-fig6 <- (free(p6A) | p6B) / (free(p6C) | p6D) + plot_layout(heights = c(1.05, 1.05)) & theme(plot.margin = margin(14, 18, 18, 18))
-ggsave("results/figures/main_figures/Figure06_Trajectory_17q12_CNV_ER_Activity.pdf", fig6, width = 19.5, height = 15)
-ggsave("results/figures/main_figures/Figure06_Trajectory_17q12_CNV_ER_Activity.tiff", fig6, width = 19.5, height = 15, dpi = 1000, compression = "lzw")
-ggsave("results/figures/main_figures/Figure06_Trajectory_17q12_CNV_ER_Activity.png", fig6, width = 19.5, height = 15, dpi = 300)
+fig6 <- (free(p6A) | p6B) / (free(p6C) | p6D) + plot_layout(heights = c(1.06, 1.06)) &
+  theme(plot.margin = margin(14, 18, 18, 18))
 
-# 8. Build Step5_Methods_Results_Figure6.docx with Three-Line Table 5
-ft5 <- flextable(t5) |> border_remove() |>
-  hline_top(border = fp_border(color = "black", width = 1.2), part = "header") |>
-  hline_bottom(border = fp_border(color = "black", width = 1.0), part = "header") |>
-  hline_bottom(border = fp_border(color = "black", width = 1.2), part = "body") |>
-  bold(part = "header") |> align(align = "center", part = "all") |>
-  font(fontname = "Arial", part = "all") |> fontsize(size = 9.5, part = "all") |> autofit()
+ggsave("results/figures/main_figures/Figure06_Trajectory_17q12_CNV_ER_Activity.pdf", fig6, width = 20, height = 15.5)
+ggsave("results/figures/main_figures/Figure06_Trajectory_17q12_CNV_ER_Activity.tiff", fig6, width = 20, height = 15.5, dpi = 1000, compression = "lzw")
+ggsave("results/figures/main_figures/Figure06_Trajectory_17q12_CNV_ER_Activity.png", fig6, width = 20, height = 15.5, dpi = 300)
 
-doc <- read_docx()
-doc <- body_add_par(doc, "Revised Manuscript Section - Step 5: Differentiation Potential, Patient-Aware Trajectory & 17q12 CNV Control", style = "heading 1")
-doc <- body_add_par(doc, "2. Materials and Methods", style = "heading 2")
-doc <- body_add_par(doc, "2.8 Differentiation Potential and Patient-Aware Harmony Trajectory Analysis", style = "heading 3")
-doc <- body_add_par(doc, "To establish an unbiased trajectory root prior to pseudotime ordering, single-cell transcriptional diversity and differentiation potential (CytoTRACE-equivalent stemness index) were quantified across aneuploid malignant cells (n = 8,792) from expressed gene counts and rank-correlated stemness signatures (Figure 6A). Batch-corrected pseudotime was inferred directly within the Harmony-integrated malignant embedding (top 5 Harmony dimensions weighted by variance, rooted at the highest differentiation potential state) and evaluated separately within each of the five tumors using Spearman rank correlation (Figure 6B; Supplementary Table S07).")
-doc <- body_add_par(doc, "2.9 Chromosome 17q12 Copy-Number Dosage Control and Canonical ER Target Activity", style = "heading 3")
-doc <- body_add_par(doc, "To verify that transcriptional shifts across the RP gradient were not driven by subclonal copy-number loss of the chromosome 17q12 (ERBB2) amplicon, single-cell chromosome 17q12 copy-number scores were extracted from CopyKAT (GRCh38) profiles and included as covariates alongside patient ID, sequencing depth, mitochondrial percentage, and cell-cycle phase scores in multivariable linear models (Figure 6C; Table 5). Canonical estrogen receptor (ER) transcriptional output was quantified via AUCell across direct ESR1 target genes (GATA3, FOXA1, PGR, TFF1, GREB1, XBP1, CCND1, CA12, MYB, RET; Figure 6D).")
 
-doc <- body_add_par(doc, "3. Results", style = "heading 2")
-doc <- body_add_par(doc, "3.5 Continuous Malignant State Progression Independent of 17q12 Copy-Number Dosage", style = "heading 3")
-res35 <- sprintf("Differentiation potential scoring (CytoTRACE index) revealed a modest shift across within-tumour RP quartiles (adjusted beta = %+.4f, p = %s; Figure 6A; Table 5), anchoring the root of the Harmony-integrated malignant trajectory. Along patient-aware Harmony pseudotime, cytoplasmic RP expression and EEF1A1 increased concordantly across all 5/5 verified tumors (Spearman rho > 0, p < 0.0001 in every specimen; Figure 6B; Supplementary Table S07). Crucially, multivariable regression adjusting for chromosome 17q12 CNV dosage confirmed that continuous RP expression remained positively associated with EEF1A1 (beta = %+.4f, p = %s) and MYC (beta = %+.4f, p = %s) and negatively associated with ERBB2 (beta = %+.4f, p = %s) independently of 17q12 copy-number status (Figure 6C; Table 5). Furthermore, canonical ER target regulon activity (GATA3, FOXA1, PGR, TFF1, GREB1) remained active across all four RP quartiles (Figure 6D; Table 5), demonstrating that HER2+/ER+ tumors undergo continuous translational state remodeling rather than binary receptor switching.",
-  t5$RP_Adj_Beta[t5$Target_Feature=="CytoTRACE_Score"], t5$RP_Adj_P[t5$Target_Feature=="CytoTRACE_Score"],
-  t5$RP_Adj_Beta[t5$Target_Feature=="EEF1A1"], t5$RP_Adj_P[t5$Target_Feature=="EEF1A1"],
-  t5$RP_Adj_Beta[t5$Target_Feature=="MYC"], t5$RP_Adj_P[t5$Target_Feature=="MYC"],
-  t5$RP_Adj_Beta[t5$Target_Feature=="ERBB2"], t5$RP_Adj_P[t5$Target_Feature=="ERBB2"])
-doc <- body_add_par(doc, res35)
-
-doc <- body_add_par(doc, "Table 5. Multivariable regression evaluating continuous RP expression effects after controlling for chromosome 17q12 CNV dosage and technical covariates (n = 8,792 malignant cells).", style = "Normal")
-doc <- body_add_flextable(doc, ft5)
-doc <- body_add_par(doc, "Footnote: Linear models adjusted for Chr17q12_CNV, patient ID, nCount_RNA, percent.mt, S.Score, and G2M.Score. Abbreviations: CNV, copy-number variation; ER, estrogen receptor; RP, ribosomal protein.")
-doc <- body_add_par(doc, "Figure 6", style = "heading 3")
-doc <- body_add_img(doc, src = "results/figures/main_figures/Figure06_Trajectory_17q12_CNV_ER_Activity.png", width = 6.5, height = 5.0)
-doc <- body_add_par(doc, "Figure 6. Differentiation potential, patient-aware Harmony trajectory, chromosome 17q12 CNV control, and canonical ER target activity. (A) CytoTRACE differentiation potential across within-tumour RP quartiles. (B) Generalized additive model (GAM) trajectories of cytoplasmic RP, EEF1A1, MYC, ERBB2, and canonical ER target activity across Harmony-integrated pseudotime. (C) CopyKAT chromosome 17q12 CNV scores stratified by within-tumour RP substate across all five verified tumors. (D) Canonical ER target regulon activity across within-tumour RP quartiles demonstrating preserved luminal transcriptional output.")
-print(doc, target = "manuscript_drafts/Step5_Methods_Results_Figure6.docx")
 message("=== MODULE 05 COMPLETED SUCCESSFULLY! ===")
+
