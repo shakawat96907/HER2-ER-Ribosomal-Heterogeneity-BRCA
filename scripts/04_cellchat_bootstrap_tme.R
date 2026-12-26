@@ -1,6 +1,6 @@
 # ==============================================================================
 # Module 04: Multi-Seed Bootstrap CellChat v2 Intercellular TME Communication
-#            Stability Analysis (Resolving Comments 3.8.1 & 3.8.2)
+#            Stability Analysis
 # ==============================================================================
 
 suppressPackageStartupMessages({
