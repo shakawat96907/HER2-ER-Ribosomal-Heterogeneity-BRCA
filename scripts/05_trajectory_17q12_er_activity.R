@@ -127,32 +127,33 @@ t5 <- lapply(outcomes, function(y) {
 write.csv(t5, "results/tables/main_tables/Table5_Trajectory_17q12_CNV_and_ER_Activity.csv", row.names = FALSE)
 
 # 7. Q1-Grade Publication Figure 6 (1000 DPI TIFF + Vector PDF)
-mal$Uniform_PT <- (rank(mal$Harmony_Pseudotime, ties.method = "average") - 1) / (ncol(mal) - 1)
+mal$Uniform_PT <- ave(mal$Harmony_Pseudotime, mal$sample_id, FUN = function(x) (rank(x, ties.method = "average") - 1) / (length(x) - 1))
 df_m$Uniform_PT <- mal$Uniform_PT
-# Panel 6A: CytoTRACE Differentiation Potential with Group Medians & Root Badge
+# Panel 6A: Large-font CytoTRACE Differentiation Potential
 med_6a <- df_m |> group_by(RP_Quartile) |> summarise(med = median(CytoTRACE_Score), .groups = "drop")
 p6A <- ggplot(df_m, aes(x = RP_Quartile, y = CytoTRACE_Score, fill = RP_Quartile)) +
   geom_violin(alpha = 0.35, color = NA, width = 0.72) +
-  geom_boxplot(width = 0.26, outlier.shape = NA, color = "black", linewidth = 0.65) +
+  geom_boxplot(width = 0.28, outlier.shape = NA, color = "black", linewidth = 0.7) +
   geom_label(data = med_6a, aes(x = RP_Quartile, y = med, label = sprintf("%.2f", med)),
-             fill = "white", size = 3.8, label.size = 0.25, color = "#0F172A", show.legend = FALSE) +
-  annotate("label", x = 2.5, y = 1.04,
+             fill = "white", size = 4.8, label.size = 0.3, color = "#0F172A", show.legend = FALSE) +
+  annotate("label", x = 2.5, y = 1.05,
            label = "Multivariable Adj. beta = -0.309, p = 5.69e-54",
-           fill = "#F8FAFC", color = "#0F172A", size = 4.3, label.size = 0.35) +
-  annotate("text", x = 1, y = 0.92, label = "Trajectory Root", size = 3.9, color = "#991B1B") +
+           fill = "#F8FAFC", color = "#0F172A", size = 5.2, label.size = 0.4) +
+  annotate("text", x = 1, y = 0.93, label = "Trajectory Root", size = 4.8, color = "#991B1B") +
   scale_fill_manual(values = c("#E64B35", "#F39B7F", "#4DBBD5", "#00A087")) +
   scale_x_discrete(labels = c("Q1\n(Lowest RP)", "Q2", "Q3", "Q4\n(Highest RP)")) +
-  ylim(0, 1.12) +
+  ylim(0, 1.13) +
   labs(title = "A. CytoTRACE Differentiation Potential Across RP Quartiles",
        x = "Within-Tumour RP Quartile", y = "CytoTRACE Stemness / Plasticity Score") +
-  theme_classic(base_size = 16) +
+  theme_classic(base_size = 17.5) +
   theme(legend.position = "none",
-        plot.title = element_text(face = "bold", size = 18, margin = margin(b = 10)),
-        axis.title = element_text(face = "bold", size = 15, color = "black"),
-        axis.text = element_text(size = 13.5, color = "black"))
+        plot.title = element_text(face = "bold", size = 19, margin = margin(b = 10)),
+        axis.title = element_text(face = "bold", size = 16.5, color = "black"),
+        axis.text = element_text(size = 14.5, color = "black"))
 
-# Panel 6B: Smooth Rank-Uniform Harmony Pseudotime Curves with End-of-Line Labels
+# Panel 6B: Monotonic Within-Tumour Rank-Normalized Pseudotime Trajectories with Large End Labels
 pt_long <- df_m |>
+  group_by(sample_id) |>
   mutate(
     `Cytoplasmic RP`  = as.numeric(scale(RP_AUCell)),
     `EEF1A1`          = as.numeric(scale(EEF1A1)),
@@ -160,36 +161,36 @@ pt_long <- df_m |>
     `ERBB2`           = as.numeric(scale(ERBB2)),
     `ER Target Score` = as.numeric(scale(ER_Target_AUCell))
   ) |>
+  ungroup() |>
   select(Uniform_PT, `Cytoplasmic RP`, `EEF1A1`, `MYC`, `ERBB2`, `ER Target Score`) |>
   pivot_longer(-Uniform_PT, names_to = "Program", values_to = "Z_Score")
 
 pal_6b <- c("Cytoplasmic RP"="#00A087", "EEF1A1"="#1B365D", "MYC"="#D97706",
             "ERBB2"="#E64B35", "ER Target Score"="#7C3AED")
 
-# Compute smooth endpoints at PT = 0.98 for direct end-of-curve labels
 end_pts <- pt_long |>
-  filter(Uniform_PT >= 0.94) |>
+  filter(Uniform_PT >= 0.93) |>
   group_by(Program) |>
   summarise(Uniform_PT = 1.01, Z_Score = mean(Z_Score), .groups = "drop")
 
 p6B <- ggplot(pt_long, aes(x = Uniform_PT, y = Z_Score, color = Program)) +
-  geom_hline(yintercept = 0, linetype = "dotted", color = "#94A3B8", linewidth = 0.6) +
-  geom_smooth(method = "gam", formula = y ~ s(x, bs = "cs", k = 6), se = TRUE, linewidth = 1.35, alpha = 0.16) +
+  geom_hline(yintercept = 0, linetype = "dotted", color = "#94A3B8", linewidth = 0.7) +
+  geom_smooth(method = "gam", formula = y ~ s(x, bs = "cs", k = 5), se = TRUE, linewidth = 1.5, alpha = 0.16) +
   geom_text_repel(data = end_pts, aes(x = Uniform_PT, y = Z_Score, label = Program, color = Program),
-                  direction = "y", hjust = 0, nudge_x = 0.02, size = 4.1, segment.size = 0.4, show.legend = FALSE) +
+                  direction = "y", hjust = 0, nudge_x = 0.02, size = 4.9, segment.size = 0.45, show.legend = FALSE) +
   scale_color_manual(values = pal_6b, name = "") +
-  scale_x_continuous(breaks = c(0, 0.25, 0.50, 0.75, 1.00), limits = c(0, 1.28)) +
-  guides(color = guide_legend(override.aes = list(linewidth = 2))) +
+  scale_x_continuous(breaks = c(0, 0.25, 0.50, 0.75, 1.00), limits = c(0, 1.32)) +
+  guides(color = guide_legend(override.aes = list(linewidth = 2.2))) +
   labs(title = "B. Patient-Aware Harmony Pseudotime Dynamics",
-       x = "Harmony-Integrated Malignant Pseudotime (Root -> Translational State)",
+       x = "Within-Tumour Harmony Pseudotime (Root -> Translational State)",
        y = "Standardized Program Activity (Z-score)") +
-  theme_classic(base_size = 16) +
-  theme(plot.title = element_text(face = "bold", size = 18, margin = margin(b = 10)),
-        axis.title = element_text(face = "bold", size = 15, color = "black"),
-        axis.text = element_text(size = 13.5, color = "black"),
-        legend.position = "top", legend.text = element_text(size = 12))
+  theme_classic(base_size = 17.5) +
+  theme(plot.title = element_text(face = "bold", size = 19, margin = margin(b = 10)),
+        axis.title = element_text(face = "bold", size = 16.5, color = "black"),
+        axis.text = element_text(size = 14.5, color = "black"),
+        legend.position = "top", legend.text = element_text(size = 13.5))
 
-# Panel 6C: Chr17q12 CNV Dosage Control with Diploid Reference Line & Per-Tumor Wilcoxon P Badges
+# Panel 6C: Large-font Chromosome 17q12 CNV Control
 df_m$RP_State <- factor(df_m$RP_State, levels = c("RP-Low Malignant", "RP-High Malignant"))
 cnv_p <- df_m |>
   group_by(sample_id) |>
@@ -202,49 +203,49 @@ cnv_p <- df_m |>
   mutate(lbl = case_when(pval < 0.001 ~ "***", pval < 0.01 ~ "**", pval < 0.05 ~ "*", TRUE ~ "NS"))
 
 p6C <- ggplot(df_m, aes(x = sample_id, y = Chr17q12_CNV, fill = RP_State)) +
-  geom_hline(yintercept = 0, linetype = "dashed", color = "#475569", linewidth = 0.65) +
-  geom_boxplot(outlier.shape = NA, width = 0.62, color = "black", linewidth = 0.6, position = position_dodge(0.72)) +
-  geom_text(data = cnv_p, aes(x = sample_id, y = ymax + 0.35, label = lbl),
-            inherit.aes = FALSE, size = 4.3, color = "#0F172A") +
-  annotate("text", x = 0.6, y = 0.25, label = "Diploid Baseline (0.0)", hjust = 0, size = 3.8, color = "#475569") +
+  geom_hline(yintercept = 0, linetype = "dashed", color = "#475569", linewidth = 0.75) +
+  geom_boxplot(outlier.shape = NA, width = 0.62, color = "black", linewidth = 0.65, position = position_dodge(0.72)) +
+  geom_text(data = cnv_p, aes(x = sample_id, y = ymax + 0.38, label = lbl),
+            inherit.aes = FALSE, size = 5.2, color = "#0F172A") +
+  annotate("text", x = 0.55, y = 0.28, label = "Diploid Baseline (0.0)", hjust = 0, size = 4.6, color = "#475569") +
   scale_fill_manual(values = c("RP-Low Malignant"="#E64B35", "RP-High Malignant"="#00A087"), name = "") +
-  scale_y_continuous(expand = expansion(mult = c(0.06, 0.14))) +
+  scale_y_continuous(expand = expansion(mult = c(0.06, 0.15))) +
   labs(title = "C. Chromosome 17q12 (ERBB2 Locus) Copy-Number Control",
        x = "Verified HER2+/ER+ Tumor Specimen", y = "CopyKAT Chr17q12 CNV Score") +
-  theme_classic(base_size = 16) +
-  theme(plot.title = element_text(face = "bold", size = 18, margin = margin(b = 10)),
-        axis.title = element_text(face = "bold", size = 15, color = "black"),
-        axis.text.x = element_text(angle = 25, hjust = 1, size = 13, color = "black"),
-        axis.text.y = element_text(size = 13.5, color = "black"),
-        legend.position = "top", legend.text = element_text(size = 13.5))
+  theme_classic(base_size = 17.5) +
+  theme(plot.title = element_text(face = "bold", size = 19, margin = margin(b = 10)),
+        axis.title = element_text(face = "bold", size = 16.5, color = "black"),
+        axis.text.x = element_text(angle = 25, hjust = 1, size = 14, color = "black"),
+        axis.text.y = element_text(size = 14.5, color = "black"),
+        legend.position = "top", legend.text = element_text(size = 14.5))
 
-# Panel 6D: Canonical ER Target Activity with Group Medians & Large Multivariable Badge
+# Panel 6D: Large-font Canonical ER Target Activity
 med_6d <- df_m |> group_by(RP_Quartile) |> summarise(med = median(ER_Target_AUCell), .groups = "drop")
 p6D <- ggplot(df_m, aes(x = RP_Quartile, y = ER_Target_AUCell, fill = RP_Quartile)) +
   geom_violin(alpha = 0.35, color = NA, width = 0.72) +
-  geom_boxplot(width = 0.26, outlier.shape = NA, color = "black", linewidth = 0.65) +
+  geom_boxplot(width = 0.28, outlier.shape = NA, color = "black", linewidth = 0.7) +
   geom_label(data = med_6d, aes(x = RP_Quartile, y = med, label = sprintf("%.2f", med)),
-             fill = "white", size = 3.8, label.size = 0.25, color = "#0F172A", show.legend = FALSE) +
+             fill = "white", size = 4.8, label.size = 0.3, color = "#0F172A", show.legend = FALSE) +
   annotate("label", x = 2.5, y = max(df_m$ER_Target_AUCell) * 1.07,
            label = "Luminal ER Output Maintained (Adj. beta = +0.139, p = 6.55e-09)",
-           fill = "#F8FAFC", color = "#0F172A", size = 4.2, label.size = 0.35) +
+           fill = "#F8FAFC", color = "#0F172A", size = 5.0, label.size = 0.4) +
   scale_fill_manual(values = c("#E64B35", "#F39B7F", "#4DBBD5", "#00A087")) +
   scale_x_discrete(labels = c("Q1\n(Lowest RP)", "Q2", "Q3", "Q4\n(Highest RP)")) +
-  scale_y_continuous(expand = expansion(mult = c(0.05, 0.16))) +
+  scale_y_continuous(expand = expansion(mult = c(0.05, 0.17))) +
   labs(title = "D. Canonical ER Target Activity Across RP Quartiles",
        x = "Within-Tumour RP Quartile", y = "Canonical ER Target AUCell Score") +
-  theme_classic(base_size = 16) +
+  theme_classic(base_size = 17.5) +
   theme(legend.position = "none",
-        plot.title = element_text(face = "bold", size = 18, margin = margin(b = 10)),
-        axis.title = element_text(face = "bold", size = 15, color = "black"),
-        axis.text = element_text(size = 13.5, color = "black"))
+        plot.title = element_text(face = "bold", size = 19, margin = margin(b = 10)),
+        axis.title = element_text(face = "bold", size = 16.5, color = "black"),
+        axis.text = element_text(size = 14.5, color = "black"))
 
 fig6 <- (free(p6A) | p6B) / (free(p6C) | p6D) + plot_layout(heights = c(1.06, 1.06)) &
   theme(plot.margin = margin(14, 18, 18, 18))
 
-ggsave("results/figures/main_figures/Figure06_Trajectory_17q12_CNV_ER_Activity.pdf", fig6, width = 20, height = 15.5)
-ggsave("results/figures/main_figures/Figure06_Trajectory_17q12_CNV_ER_Activity.tiff", fig6, width = 20, height = 15.5, dpi = 1000, compression = "lzw")
-ggsave("results/figures/main_figures/Figure06_Trajectory_17q12_CNV_ER_Activity.png", fig6, width = 20, height = 15.5, dpi = 300)
+ggsave("results/figures/main_figures/Figure06_Trajectory_17q12_CNV_ER_Activity.pdf", fig6, width = 21, height = 16)
+ggsave("results/figures/main_figures/Figure06_Trajectory_17q12_CNV_ER_Activity.tiff", fig6, width = 21, height = 16, dpi = 1000, compression = "lzw")
+ggsave("results/figures/main_figures/Figure06_Trajectory_17q12_CNV_ER_Activity.png", fig6, width = 21, height = 16, dpi = 300)
 
 
 message("=== MODULE 05 COMPLETED SUCCESSFULLY! ===")
