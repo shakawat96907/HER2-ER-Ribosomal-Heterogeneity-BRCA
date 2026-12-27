@@ -214,3 +214,116 @@ doc <- body_add_img(doc, src = "results/figures/main_figures/Figure08_Bulk_Survi
 doc <- body_add_par(doc, sprintf("Figure 8. Multi-cohort bulk survival evaluation and ESTIMATE tumor purity confounding analysis across %d HER2+/ER+ clinical cohorts (n = %d patients). (A) Forest plot comparing univariable versus ESTIMATE tumor purity-, immune-, and stromal-adjusted continuous hazard ratios and pooled random-effects summary. (B) Correlation between bulk a priori sc-RP signature scores and ESTIMATE tumor purity. (C-%s) Individual Kaplan-Meier survival curves across standardized follow-up months stratified by median RP signature score. (%s) Distribution of purity-adjusted hazard ratios across 500 random size-matched gene-set permutations relative to the observed signature (red diamonds).", n_coh, n_tot, LETTERS[2 + length(km_panels)], last_let))
 print(doc, target = "manuscript_drafts/Step7_Methods_Results_Figure8.docx")
 message("SUCCESS: 5-Cohort Multi-Panel (A-H) Figure 8 Completed!")
+# 3. Q1-Ready 8-Panel (A-H) Supplementary Figure S2 (1000 DPI TIFF + Vector PDF)
+n_coh <- nrow(ts09); n_tot <- sum(ts09$N_HER2_ER); pal_coh <- c("#1B365D", "#00A087", "#E64B35", "#D97706"); names(pal_coh) <- ts09$Cohort
+w_fe <- 1/(ts09$se_adj^2); y_i <- ts09$logHR_adj; th_fe <- sum(w_fe*y_i)/sum(w_fe); Q_st <- sum(w_fe*(y_i-th_fe)^2); tau2 <- max(0,(Q_st-(n_coh-1))/(sum(w_fe)-sum(w_fe^2)/sum(w_fe))); w_re <- 1/(ts09$se_adj^2+tau2); re_loghr <- sum(w_re*y_i)/sum(w_re); re_se <- sqrt(1/sum(w_re)); re_hr <- round(exp(re_loghr),3); re_lo <- round(exp(re_loghr-1.96*re_se),3); re_hi <- round(exp(re_loghr+1.96*re_se),3); re_p <- signif(2*pnorm(-abs(re_loghr/re_se)),3)
+# Panel A: Zero-Overlap Forest Plot with Aligned Right-Side Numeric Column
+hr_comp <- bind_rows(
+  ts09 |> transmute(Cohort_Lbl = paste0(Cohort, "\n(", Endpoint, ", n=", N_HER2_ER, ")"),
+                    Model = "Univariable Cox", HR = Uni_HR, CI_Low = Uni_CI_Low, CI_High = Uni_CI_High, P_val = Uni_P,
+                    v_off = -0.35),
+  ts09 |> transmute(Cohort_Lbl = paste0(Cohort, "\n(", Endpoint, ", n=", N_HER2_ER, ")"),
+                    Model = "ESTIMATE Purity-Adjusted Cox", HR = PurityAdj_HR, CI_Low = PurityAdj_CI_Low, CI_High = PurityAdj_CI_High, P_val = PurityAdj_P,
+                    v_off = 1.35),
+  data.frame(Cohort_Lbl = sprintf("Pooled Random-Effects\n(%d Cohorts, n=%d)", n_coh, n_tot),
+             Model = "ESTIMATE Purity-Adjusted Cox", HR = re_hr, CI_Low = re_lo, CI_High = re_hi, P_val = re_p,
+             v_off = 0.5)
+)
+lvl_8a <- c(sprintf("Pooled Random-Effects\n(%d Cohorts, n=%d)", n_coh, n_tot),
+            rev(paste0(ts09$Cohort, "\n(", ts09$Endpoint, ", n=", ts09$N_HER2_ER, ")")))
+hr_comp$Cohort_Lbl <- factor(hr_comp$Cohort_Lbl, levels = lvl_8a)
+
+pA <- ggplot(hr_comp, aes(x = HR, y = Cohort_Lbl, color = Model)) +
+  geom_vline(xintercept = 1.0, linetype = "dashed", color = "#334155", linewidth = 0.7) +
+  geom_hline(yintercept = 1.5, linetype = "dotted", color = "#94A3B8", linewidth = 0.65) +
+  geom_errorbarh(aes(xmin = CI_Low, xmax = CI_High), height = 0.25, linewidth = 0.9, position = position_dodge(width = 0.55)) +
+  geom_point(size = 3.6, position = position_dodge(width = 0.55)) +
+  geom_text(aes(x = 2.02, y = Cohort_Lbl, vjust = v_off, label = sprintf("HR=%.2f (p=%s)", HR, P_val)),
+            hjust = 0, size = 3.7, show.legend = FALSE) +
+  scale_color_manual(values = c("Univariable Cox"="#64748B", "ESTIMATE Purity-Adjusted Cox"="#00A087"), name = "") +
+  scale_x_continuous(breaks = c(0.5, 1.0, 1.5, 2.0), limits = c(0.15, 3.05)) +
+  labs(title = "A. Cox Proportional Hazards Across Bulk Cohorts",
+       x = "Hazard Ratio per SD (95% CI)", y = "") +
+  theme_classic(base_size = 16) +
+  theme(plot.title = element_text(face = "bold", size = 17.5, margin = margin(b = 8)),
+        axis.title.x = element_text(face = "bold", size = 14.5, color = "black", margin = margin(t = 8)),
+        axis.text = element_text(size = 12.5, color = "black"),
+        legend.position = "top", legend.text = element_text(size = 12.5))
+
+# Panel B: RP Signature vs ESTIMATE Tumor Purity
+km_all <- bind_rows(km_list)
+pB <- ggplot(km_all, aes(x = Tumor_Purity, y = RP_Score, color = Cohort)) +
+  geom_point(alpha = 0.65, size = 2.3) +
+  geom_smooth(method = "lm", se = FALSE, linewidth = 1.15) +
+  scale_color_manual(values = pal_coh, name = "") +
+  labs(title = "B. RP Signature vs. ESTIMATE Tumor Purity",
+       x = "ESTIMATE Tumor Purity (Z-score)", y = "sc-RP Signature (Z-score)") +
+  theme_classic(base_size = 16) +
+  theme(plot.title = element_text(face = "bold", size = 17.5, margin = margin(b = 8)),
+        axis.title = element_text(face = "bold", size = 14.5, color = "black", margin = margin(t = 8)),
+        axis.text = element_text(size = 12.5, color = "black"),
+        legend.position = "top", legend.text = element_text(size = 12))
+
+# Panels C-F: 4 Individual Kaplan-Meier Panels
+km_panels <- lapply(seq_along(ts09$Cohort), function(idx) {
+  cid <- ts09$Cohort[idx]
+  d <- km_list[[cid]]
+  sf <- survfit(Surv(Time, Event) ~ RP_Group, data = d)
+  s_sum <- summary(sf)
+  kdf <- data.frame(Time = s_sum$time, Surv = s_sum$surv, Group = gsub("RP_Group=", "", as.character(s_sum$strata)))
+  pval <- 1 - pchisq(survdiff(Surv(Time, Event) ~ RP_Group, data = d)$chisq, df = 1)
+  let_lbl <- LETTERS[2 + idx]
+  ggplot(kdf, aes(x = Time, y = Surv, color = Group)) +
+    geom_step(linewidth = 1.2) +
+    annotate("text", x = max(d$Time)*0.05, y = 0.16, label = sprintf("Log-rank p = %.3f\nn = %d", pval, nrow(d)), hjust = 0, size = 3.9, color = "#0F172A") +
+    scale_color_manual(values = c("RP-High"="#00A087", "RP-Low"="#E64B35"), name = "") +
+    ylim(0, 1.05) +
+    labs(title = sprintf("%s. %s (%s)", let_lbl, cid, ifelse(ts09$Endpoint[idx]=="RFS / DRFS", "RFS", "OS")),
+         x = "Follow-Up (Months)", y = "Survival Prob.") +
+    theme_classic(base_size = 15.5) +
+    theme(plot.title = element_text(face = "bold", size = 16.5, margin = margin(b = 6)),
+          axis.title = element_text(face = "bold", size = 14, color = "black"),
+          axis.text = element_text(size = 12, color = "black"),
+          legend.position = if (idx == 1) "top" else "none",
+          legend.text = element_text(size = 12.5))
+})
+
+# Panel G: 500 Random Gene-Set Permutation Null
+obs_df <- perm_df |> distinct(Cohort, Obs_HR)
+pG <- ggplot(perm_df, aes(x = Null_HR, y = Cohort, fill = Cohort)) +
+  geom_vline(xintercept = 1.0, linetype = "dashed", color = "#64748B", linewidth = 0.6) +
+  geom_boxplot(outlier.shape = NA, alpha = 0.45, width = 0.55, color = "black") +
+  geom_point(data = obs_df, aes(x = Obs_HR, y = Cohort), shape = 18, size = 5.2, color = "#D62728") +
+  scale_fill_manual(values = pal_coh) +
+  labs(title = "G. 500 Random Gene-Set Null (Diamond=Observed)",
+       x = "Purity-Adjusted Hazard Ratio", y = "") +
+  theme_classic(base_size = 15.5) +
+  theme(legend.position = "none",
+        plot.title = element_text(face = "bold", size = 16.5, margin = margin(b = 6)),
+        axis.title = element_text(face = "bold", size = 14, color = "black"),
+        axis.text = element_text(size = 12, color = "black"))
+
+# Panel H: Immune vs Stromal Infiltration Confounding Check
+pH <- ggplot(km_all, aes(x = Immune_Score, y = RP_Score, color = Cohort)) +
+  geom_point(alpha = 0.65, size = 2.2) +
+  geom_smooth(method = "lm", se = FALSE, linewidth = 1.1) +
+  scale_color_manual(values = pal_coh, name = "") +
+  labs(title = "H. RP Signature vs. Immune Infiltration",
+       x = "ESTIMATE Immune Score (Z-score)", y = "sc-RP Signature (Z-score)") +
+  theme_classic(base_size = 15.5) +
+  theme(legend.position = "none",
+        plot.title = element_text(face = "bold", size = 16.5, margin = margin(b = 6)),
+        axis.title = element_text(face = "bold", size = 14, color = "black"),
+        axis.text = element_text(size = 12, color = "black"))
+
+bottom_grid <- wrap_plots(c(km_panels, list(pG, pH)), ncol = 3)
+supp_fig2 <- (free(pA) | pB) / bottom_grid + plot_layout(heights = c(1.05, 1.45)) &
+  theme(plot.margin = margin(12, 16, 18, 16))
+
+ggsave("results/figures/supplementary_figures/Supplementary_Figure_S2_Bulk_Survival_Purity.pdf", supp_fig2, width = 22.5, height = 18)
+ggsave("results/figures/supplementary_figures/Supplementary_Figure_S2_Bulk_Survival_Purity.tiff", supp_fig2, width = 22.5, height = 18, dpi = 1000, compression = "lzw")
+ggsave("results/figures/supplementary_figures/Supplementary_Figure_S2_Bulk_Survival_Purity.png", supp_fig2, width = 22.5, height = 18, dpi = 300)
+
+
+message("=== MODULE 07 COMPLETED CLEANLY! ===")
+
