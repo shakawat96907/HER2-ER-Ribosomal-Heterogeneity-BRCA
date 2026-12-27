@@ -146,12 +146,12 @@ p8A <- ggplot(pcr_df, aes(x = Response, y = RP_Score, fill = Response)) +
   geom_violin(alpha = 0.35, color = NA, width = 0.68) +
   geom_boxplot(width = 0.28, outlier.shape = NA, color = "black", linewidth = 0.65) +
   geom_jitter(width = 0.12, size = 2.2, alpha = 0.75, color = "#0F172A") +
-  geom_text(data = pcr_ann, aes(x = x_pos, y = y_pos, label = lbl), inherit.aes = FALSE, size = 4.1, color = "#0F172A") +
+  geom_text(data = pcr_ann, aes(x = x_pos, y = y_pos, label = lbl), inherit.aes = FALSE, size = 4.9, color = "#0F172A") +
   scale_fill_manual(values = c("RD (Non-Responder)"="#E64B35", "pCR (Responder)"="#00A087"), name = "") +
   scale_x_discrete(labels = c("RD", "pCR")) +
   scale_y_continuous(expand = expansion(mult = c(0.06, 0.32))) +
   facet_wrap(~Cohort, ncol = n_trials) +
-  labs(title = sprintf("A. Multi-Trial Neoadjuvant pCR Response (n = %d HER2+/ER+)", nrow(pcr_df)),
+  labs(title = sprintf("A. Neoadjuvant pCR Response in GSE25066 (n = %d HER2+/ER+)", nrow(pcr_df)),
        x = "Pathological Response", y = "A Priori sc-RP Signature (Z-score)") +
   theme_classic(base_size = 17.5) +
   theme(legend.position = "top", legend.text = element_text(size = 13.5),
@@ -191,7 +191,7 @@ p8C <- ggplot(gdsc_sub, aes(x = DRUG_NAME, y = LN_IC50, fill = Subtype)) +
 her2_er_sub <- gdsc_sub |> filter(Subtype == "HER2+/ER+ (Double-Positive)")
 p8D <- ggplot(her2_er_sub, aes(x = DRUG_NAME, y = CELL_LINE_NAME, fill = LN_IC50)) +
   geom_tile(color = "white", linewidth = 0.7) +
-  geom_text(aes(label = sprintf("%.2f", LN_IC50), color = LN_IC50 < -0.5), size = 4.6, show.legend = FALSE) +
+  geom_text(aes(label = sprintf("%.2f", LN_IC50), color = LN_IC50 < -1.5), size = 4.6, show.legend = FALSE) +
   scale_color_manual(values = c("FALSE"="#0F172A", "TRUE"="white")) +
   scale_fill_gradient2(low = "#00A087", mid = "#F8FAFC", high = "#E64B35", midpoint = 0, name = "LN(IC50)") +
   labs(title = "D. HER2+/ER+ Cell-Line Empirical Drug Response Matrix",
@@ -235,3 +235,4 @@ doc <- body_add_img(doc, src = "results/figures/main_figures/Figure08_Empirical_
 doc <- body_add_par(doc, sprintf("Figure 8. Empirical neoadjuvant pathological response across clinical trials (n = %d HER2+/ER+ patients) and GDSC2 pharmacogenomic drug sensitivity. (A) A priori sc-RP signature scores stratified by pathological complete response (pCR) versus residual disease (RD). (B) Pooled expression of EEF1A1, ERBB2, and ESR1 by neoadjuvant pCR status. (C) Empirically measured GDSC2 LN(IC50) distributions across HER2+/ER+, HER2+/ER-, and HER2-/ER+ breast cancer cell lines. (D) Cell-line-resolved GDSC2 LN(IC50) sensitivity matrix across individual authenticated HER2+/ER+ models.", nrow(pcr_df)))
 print(doc, target = "manuscript_drafts/Step8_Methods_Results_Figure8.docx")
 message("=== MODULE 08 COMPLETED SUCCESSFULLY! ===")
+
