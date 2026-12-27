@@ -121,7 +121,7 @@ p8A <- ggplot(pcr_df, aes(x = Response, y = RP_Score, fill = Response)) +
   geom_boxplot(width = 0.28, outlier.shape = NA, color = "black", linewidth = 0.7) +
   geom_jitter(width = 0.12, size = 2.6, alpha = 0.75, color = "#0F172A") +
   geom_label(data = pcr_ann, aes(x = x_pos, y = y_pos, label = lbl),
-             inherit.aes = FALSE, fill = "#F8FAFC", label.size = 0.3, size = 5.0, color = "#0F172A") +
+             inherit.aes = FALSE, fill = "#F8FAFC", linewidth = 0.3, size = 5.0, color = "#0F172A") +
   scale_fill_manual(values = c("RD (Non-Responder)"="#E64B35", "pCR (Responder)"="#00A087"), name = "") +
   scale_x_discrete(labels = c("RD\n(Non-Responder)", "pCR\n(Responder)")) +
   scale_y_continuous(expand = expansion(mult = c(0.06, 0.36))) +
@@ -145,7 +145,7 @@ p8b_stat <- pcr_genes |>
 p8B <- ggplot(pcr_genes, aes(x = Gene, y = Expr, fill = Response)) +
   geom_boxplot(outlier.shape = NA, width = 0.62, color = "black", linewidth = 0.65, position = position_dodge(0.72)) +
   geom_label(data = p8b_stat, aes(x = Gene, y = ymax + 0.55, label = lbl),
-             inherit.aes = FALSE, fill = "#F8FAFC", label.size = 0.25, size = 4.8, color = "#0F172A") +
+             inherit.aes = FALSE, fill = "#F8FAFC", linewidth = 0.25, size = 4.8, color = "#0F172A") +
   scale_fill_manual(values = c("RD (Non-Responder)"="#E64B35", "pCR (Responder)"="#00A087"), name = "") +
   scale_y_continuous(expand = expansion(mult = c(0.06, 0.18))) +
   labs(title = "B. Pooled Translational & Receptor Markers by pCR Status",
@@ -219,6 +219,4 @@ doc <- body_add_par(doc, "Figure 8", style = "heading 3")
 doc <- body_add_img(doc, src = "results/figures/main_figures/Figure08_Empirical_pCR_and_GDSC2_Drug_Response.png", width = 6.5, height = 5.0)
 doc <- body_add_par(doc, "Figure 8. Empirical neoadjuvant pathological response across two clinical trials (n = 144 HER2+/ER+ patients) and GDSC2 pharmacogenomic drug sensitivity. (A) A priori sc-RP signature scores stratified by pathological complete response (pCR) versus residual disease (RD) in GSE20194 and GSE25066. (B) Pooled expression of EEF1A1, ERBB2, and ESR1 by neoadjuvant pCR status with two-sided Wilcoxon P-values. (C) Empirically measured GDSC2 LN(IC50) distributions across HER2+/ER+, HER2+/ER-, and HER2-/ER+ breast cancer cell lines. (D) Cell-line-resolved GDSC2 LN(IC50) sensitivity matrix across individual authenticated HER2+/ER+ models.")
 print(doc, target = "manuscript_drafts/Step8_Methods_Results_Figure8.docx")
-message("SUCCESS: Figure 8 Cairo PDF, 1000 DPI TIFF & DOCX Saved!")
-
-
+message("=== MODULE 08 COMPLETED SUCCESSFULLY! ===")
