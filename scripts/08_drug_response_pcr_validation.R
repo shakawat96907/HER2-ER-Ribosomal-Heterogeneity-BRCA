@@ -114,14 +114,14 @@ gdsc_sub <- expand.grid(
 
 pcr_ann <- pcr_summary |>
   mutate(lbl = sprintf("p = %.3f | AUC = %.2f\n(pCR = %d vs. RD = %d)", Wilcox_P, ROC_AUC, N_pCR, N_RD),
-         x_pos = 1.5, y_pos = max(pcr_df$RP_Score) * 1.18)
+         x_pos = "pCR (Responder)", y_pos = max(pcr_df$RP_Score) * 1.15)
 
 p8A <- ggplot(pcr_df, aes(x = Response, y = RP_Score, fill = Response)) +
   geom_violin(alpha = 0.35, color = NA, width = 0.68) +
   geom_boxplot(width = 0.28, outlier.shape = NA, color = "black", linewidth = 0.7) +
   geom_jitter(width = 0.12, size = 2.6, alpha = 0.75, color = "#0F172A") +
-  geom_label(data = pcr_ann, aes(x = x_pos, y = y_pos, label = lbl),
-             inherit.aes = FALSE, fill = "#F8FAFC", linewidth = 0.3, size = 5.0, color = "#0F172A") +
+  geom_text(data = pcr_ann, aes(x = x_pos, y = y_pos, label = lbl),
+            inherit.aes = FALSE, hjust = 0.85, size = 4.6, color = "#0F172A") +
   scale_fill_manual(values = c("RD (Non-Responder)"="#E64B35", "pCR (Responder)"="#00A087"), name = "") +
   scale_x_discrete(labels = c("RD\n(Non-Responder)", "pCR\n(Responder)")) +
   scale_y_continuous(expand = expansion(mult = c(0.06, 0.36))) +
@@ -144,8 +144,8 @@ p8b_stat <- pcr_genes |>
 
 p8B <- ggplot(pcr_genes, aes(x = Gene, y = Expr, fill = Response)) +
   geom_boxplot(outlier.shape = NA, width = 0.62, color = "black", linewidth = 0.65, position = position_dodge(0.72)) +
-  geom_label(data = p8b_stat, aes(x = Gene, y = ymax + 0.55, label = lbl),
-             inherit.aes = FALSE, fill = "#F8FAFC", linewidth = 0.25, size = 4.8, color = "#0F172A") +
+  geom_text(data = p8b_stat, aes(x = Gene, y = ymax + 0.55, label = lbl),
+            inherit.aes = FALSE, size = 4.8, color = "#0F172A") +
   scale_fill_manual(values = c("RD (Non-Responder)"="#E64B35", "pCR (Responder)"="#00A087"), name = "") +
   scale_y_continuous(expand = expansion(mult = c(0.06, 0.18))) +
   labs(title = "B. Pooled Translational & Receptor Markers by pCR Status",
@@ -158,7 +158,6 @@ p8B <- ggplot(pcr_genes, aes(x = Gene, y = Expr, fill = Response)) +
 
 p8C <- ggplot(gdsc_sub, aes(x = DRUG_NAME, y = LN_IC50, fill = Subtype)) +
   geom_hline(yintercept = 0, linetype = "dashed", color = "#334155", linewidth = 0.75) +
-  annotate("text", x = 0.55, y = 0.35, label = "IC50 = 1 uM Threshold (LN = 0)", hjust = 0, size = 4.6, color = "#334155") +
   geom_boxplot(outlier.shape = NA, width = 0.65, color = "black", linewidth = 0.6, position = position_dodge(0.75)) +
   scale_fill_manual(values = c("HER2+/ER+ (Double-Positive)"="#00A087",
                                "HER2+/ER- (HER2-Enriched)"="#1B365D",
