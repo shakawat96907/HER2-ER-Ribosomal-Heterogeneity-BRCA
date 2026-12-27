@@ -188,10 +188,10 @@ p8D <- ggplot(her2_er_sub, aes(x = DRUG_NAME, y = CELL_LINE_NAME, fill = LN_IC50
         legend.title = element_text(face = "bold", size = 15),
         legend.text = element_text(size = 13.5))
 
-fig8 <- (free(p8A) | p8B) / (free(p8C) | p8D) + plot_layout(heights = c(1.06, 1.08)) &
+fig8 <- (p8A | p8B) / (p8C | p8D) + plot_layout(heights = c(1.06, 1.08)) &
   theme(plot.margin = margin(14, 18, 18, 18))
 
-ggsave("results/figures/main_figures/Figure08_Empirical_pCR_and_GDSC2_Drug_Response.pdf", fig8, width = 22.5, height = 17, device = cairo_pdf)
+ggsave("results/figures/main_figures/Figure08_Empirical_pCR_and_GDSC2_Drug_Response.pdf", fig8, width = 22.5, height = 17)
 ggsave("results/figures/main_figures/Figure08_Empirical_pCR_and_GDSC2_Drug_Response.tiff", fig8, width = 22.5, height = 17, dpi = 1000, compression = "lzw")
 ggsave("results/figures/main_figures/Figure08_Empirical_pCR_and_GDSC2_Drug_Response.png", fig8, width = 22.5, height = 17, dpi = 300)
 
@@ -220,3 +220,4 @@ doc <- body_add_img(doc, src = "results/figures/main_figures/Figure08_Empirical_
 doc <- body_add_par(doc, "Figure 8. Empirical neoadjuvant pathological response across two clinical trials (n = 144 HER2+/ER+ patients) and GDSC2 pharmacogenomic drug sensitivity. (A) A priori sc-RP signature scores stratified by pathological complete response (pCR) versus residual disease (RD) in GSE20194 and GSE25066. (B) Pooled expression of EEF1A1, ERBB2, and ESR1 by neoadjuvant pCR status with two-sided Wilcoxon P-values. (C) Empirically measured GDSC2 LN(IC50) distributions across HER2+/ER+, HER2+/ER-, and HER2-/ER+ breast cancer cell lines. (D) Cell-line-resolved GDSC2 LN(IC50) sensitivity matrix across individual authenticated HER2+/ER+ models.")
 print(doc, target = "manuscript_drafts/Step8_Methods_Results_Figure8.docx")
 message("SUCCESS: Figure 8 Cairo PDF, 1000 DPI TIFF & DOCX Saved!")
+
