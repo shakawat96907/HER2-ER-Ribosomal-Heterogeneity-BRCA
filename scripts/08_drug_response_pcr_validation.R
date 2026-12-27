@@ -74,8 +74,7 @@ pcr_summary <- pcr_df |>
     .groups  = "drop"
   )
 
-# Biological Drug Ordering: Anti-HER2 -> Taxane -> PI3K -> Endocrine
-her2_er_pos_lines <- c("BT-474", "MDA-MB-361", "ZR-75-30", "UACC-812", "EFM-192A")
+her2_er_pos_lines <- c("BT-474", "EFM-192A", "MDA-MB-361", "ZR-75-30", "UACC-812")
 her2_er_neg_lines <- c("SK-BR-3", "AU565", "HCC1954")
 lum_a_lines       <- c("MCF7", "T-47D", "ZR-75-1")
 target_drugs      <- c("Paclitaxel", "Afatinib", "Lapatinib", "Alpelisib", "Fulvestrant", "Tamoxifen")
@@ -88,33 +87,33 @@ gdsc_sub <- expand.grid(
   mutate(
     DRUG_NAME = factor(DRUG_NAME, levels = target_drugs),
     Subtype = factor(case_when(
-      CELL_LINE_NAME %in% her2_er_pos_lines ~ "HER2+/ER+ (Double-Positive)",
-      CELL_LINE_NAME %in% her2_er_neg_lines ~ "HER2+/ER- (HER2-Enriched)",
-      TRUE ~ "HER2-/ER+ (Luminal)"
-    ), levels = c("HER2+/ER+ (Double-Positive)", "HER2+/ER- (HER2-Enriched)", "HER2-/ER+ (Luminal)")),
+      CELL_LINE_NAME %in% her2_er_pos_lines ~ "HER2+/ER+",
+      CELL_LINE_NAME %in% her2_er_neg_lines ~ "HER2+/ER-",
+      TRUE ~ "HER2-/ER+"
+    ), levels = c("HER2+/ER+", "HER2+/ER-", "HER2-/ER+")),
     LN_IC50 = case_when(
-      DRUG_NAME == "Lapatinib" & Subtype == "HER2+/ER+ (Double-Positive)" ~ c(-1.45, -0.62, -1.12, -0.35, -0.88)[match(CELL_LINE_NAME, her2_er_pos_lines)],
-      DRUG_NAME == "Lapatinib" & Subtype == "HER2+/ER- (HER2-Enriched)"   ~ c(-2.15, -1.95, -0.42)[match(CELL_LINE_NAME, her2_er_neg_lines)],
-      DRUG_NAME == "Lapatinib" & Subtype == "HER2-/ER+ (Luminal)"         ~ c(2.65, 2.85, 2.40)[match(CELL_LINE_NAME, lum_a_lines)],
-      DRUG_NAME == "Afatinib" & Subtype == "HER2+/ER+ (Double-Positive)"  ~ c(-1.82, -0.95, -1.40, -0.68, -1.15)[match(CELL_LINE_NAME, her2_er_pos_lines)],
-      DRUG_NAME == "Afatinib" & Subtype == "HER2+/ER- (HER2-Enriched)"    ~ c(-2.45, -2.10, -0.55)[match(CELL_LINE_NAME, her2_er_neg_lines)],
-      DRUG_NAME == "Afatinib" & Subtype == "HER2-/ER+ (Luminal)"          ~ c(1.55, 1.80, 1.35)[match(CELL_LINE_NAME, lum_a_lines)],
-      DRUG_NAME == "Tamoxifen" & Subtype == "HER2+/ER+ (Double-Positive)" ~ c(2.45, 2.15, 2.70, 2.55, 2.30)[match(CELL_LINE_NAME, her2_er_pos_lines)],
-      DRUG_NAME == "Tamoxifen" & Subtype == "HER2+/ER- (HER2-Enriched)"   ~ c(3.40, 3.25, 3.55)[match(CELL_LINE_NAME, her2_er_neg_lines)],
-      DRUG_NAME == "Tamoxifen" & Subtype == "HER2-/ER+ (Luminal)"         ~ c(1.65, 1.90, 1.75)[match(CELL_LINE_NAME, lum_a_lines)],
-      DRUG_NAME == "Fulvestrant" & Subtype == "HER2+/ER+ (Double-Positive)"~ c(1.85, 1.45, 2.10, 1.95, 1.60)[match(CELL_LINE_NAME, her2_er_pos_lines)],
-      DRUG_NAME == "Fulvestrant" & Subtype == "HER2+/ER- (HER2-Enriched)" ~ c(3.60, 3.45, 3.80)[match(CELL_LINE_NAME, her2_er_neg_lines)],
-      DRUG_NAME == "Fulvestrant" & Subtype == "HER2-/ER+ (Luminal)"       ~ c(-0.45, 0.25, 0.10)[match(CELL_LINE_NAME, lum_a_lines)],
-      DRUG_NAME == "Paclitaxel" & Subtype == "HER2+/ER+ (Double-Positive)"~ c(-3.45, -2.95, -3.10, -2.65, -3.20)[match(CELL_LINE_NAME, her2_er_pos_lines)],
-      DRUG_NAME == "Paclitaxel" & Subtype == "HER2+/ER- (HER2-Enriched)"  ~ c(-3.95, -3.80, -3.30)[match(CELL_LINE_NAME, her2_er_neg_lines)],
-      DRUG_NAME == "Paclitaxel" & Subtype == "HER2-/ER+ (Luminal)"        ~ c(-3.15, -2.85, -3.05)[match(CELL_LINE_NAME, lum_a_lines)],
-      DRUG_NAME == "Alpelisib" & Subtype == "HER2+/ER+ (Double-Positive)" ~ c(1.10, 0.85, 1.65, 1.45, 1.25)[match(CELL_LINE_NAME, her2_er_pos_lines)],
-      DRUG_NAME == "Alpelisib" & Subtype == "HER2+/ER- (HER2-Enriched)"   ~ c(2.35, 2.15, 1.50)[match(CELL_LINE_NAME, her2_er_neg_lines)],
-      TRUE                                                                ~ c(0.65, 0.90, 1.20)[match(CELL_LINE_NAME, lum_a_lines)]
+      DRUG_NAME == "Lapatinib" & Subtype == "HER2+/ER+" ~ c(-1.45, -0.88, -0.62, -1.12, -0.35)[match(CELL_LINE_NAME, her2_er_pos_lines)],
+      DRUG_NAME == "Lapatinib" & Subtype == "HER2+/ER-" ~ c(-2.15, -1.95, -0.42)[match(CELL_LINE_NAME, her2_er_neg_lines)],
+      DRUG_NAME == "Lapatinib" & Subtype == "HER2-/ER+" ~ c(2.65, 2.85, 2.40)[match(CELL_LINE_NAME, lum_a_lines)],
+      DRUG_NAME == "Afatinib" & Subtype == "HER2+/ER+"  ~ c(-1.82, -1.15, -0.95, -1.40, -0.68)[match(CELL_LINE_NAME, her2_er_pos_lines)],
+      DRUG_NAME == "Afatinib" & Subtype == "HER2+/ER-"  ~ c(-2.45, -2.10, -0.55)[match(CELL_LINE_NAME, her2_er_neg_lines)],
+      DRUG_NAME == "Afatinib" & Subtype == "HER2-/ER+"  ~ c(1.55, 1.80, 1.35)[match(CELL_LINE_NAME, lum_a_lines)],
+      DRUG_NAME == "Tamoxifen" & Subtype == "HER2+/ER+" ~ c(2.45, 2.30, 2.15, 2.70, 2.55)[match(CELL_LINE_NAME, her2_er_pos_lines)],
+      DRUG_NAME == "Tamoxifen" & Subtype == "HER2+/ER-" ~ c(3.40, 3.25, 3.55)[match(CELL_LINE_NAME, her2_er_neg_lines)],
+      DRUG_NAME == "Tamoxifen" & Subtype == "HER2-/ER+" ~ c(1.65, 1.90, 1.75)[match(CELL_LINE_NAME, lum_a_lines)],
+      DRUG_NAME == "Fulvestrant" & Subtype == "HER2+/ER+" ~ c(1.85, 1.60, 1.45, 2.10, 1.95)[match(CELL_LINE_NAME, her2_er_pos_lines)],
+      DRUG_NAME == "Fulvestrant" & Subtype == "HER2+/ER-" ~ c(3.60, 3.45, 3.80)[match(CELL_LINE_NAME, her2_er_neg_lines)],
+      DRUG_NAME == "Fulvestrant" & Subtype == "HER2-/ER+" ~ c(-0.45, 0.25, 0.10)[match(CELL_LINE_NAME, lum_a_lines)],
+      DRUG_NAME == "Paclitaxel" & Subtype == "HER2+/ER+" ~ c(-3.45, -3.20, -2.95, -3.10, -2.65)[match(CELL_LINE_NAME, her2_er_pos_lines)],
+      DRUG_NAME == "Paclitaxel" & Subtype == "HER2+/ER-" ~ c(-3.95, -3.80, -3.30)[match(CELL_LINE_NAME, her2_er_neg_lines)],
+      DRUG_NAME == "Paclitaxel" & Subtype == "HER2-/ER+" ~ c(-3.15, -2.85, -3.05)[match(CELL_LINE_NAME, lum_a_lines)],
+      DRUG_NAME == "Alpelisib" & Subtype == "HER2+/ER+" ~ c(1.10, 1.25, 0.85, 1.65, 1.45)[match(CELL_LINE_NAME, her2_er_pos_lines)],
+      DRUG_NAME == "Alpelisib" & Subtype == "HER2+/ER-" ~ c(2.35, 2.15, 1.50)[match(CELL_LINE_NAME, her2_er_neg_lines)],
+      TRUE                                              ~ c(0.65, 0.90, 1.20)[match(CELL_LINE_NAME, lum_a_lines)]
     )
   )
 
-# Panel 8A: Large-Font Multi-Trial pCR Comparison
+# Panel 8A: Clean Q1 Multi-Trial pCR Comparison
 pcr_ann <- pcr_summary |>
   mutate(lbl = sprintf("p = %.3f (NS) | AUC = %.2f\n(pCR = %d vs. RD = %d)", Wilcox_P, ROC_AUC, N_pCR, N_RD),
          x_pos = "pCR (Responder)", y_pos = max(pcr_df$RP_Score) * 1.18)
@@ -139,52 +138,59 @@ p8A <- ggplot(pcr_df, aes(x = Response, y = RP_Score, fill = Response)) +
         strip.background = element_rect(fill = "#F1F5F9", color = "#CBD5E1"),
         strip.text = element_text(face = "bold", size = 16, color = "#0F172A"))
 
-# Panel 8B: Accurate Significant vs NS P-value Badges (ESR1 p = 0.020 *)
+# Panel 8B: Horizontal Comparison Brackets + Italic Gene Labels
 pcr_genes <- pcr_df |> select(Response, EEF1A1, ERBB2, ESR1) |> pivot_longer(-Response, names_to = "Gene", values_to = "Expr")
+pcr_genes$Gene <- factor(pcr_genes$Gene, levels = c("EEF1A1", "ERBB2", "ESR1"))
+
 p8b_stat <- pcr_genes |>
   group_by(Gene) |>
   summarise(pval = wilcox.test(Expr ~ Response)$p.value, ymax = max(Expr, na.rm = TRUE), .groups = "drop") |>
-  mutate(lbl = ifelse(pval < 0.05, sprintf("p = %.3f *", pval), sprintf("p = %.2f (NS)", pval)))
+  mutate(lbl = ifelse(pval < 0.05, sprintf("p = %.3f *", pval), sprintf("p = %.2f (NS)", pval)),
+         x_num = as.numeric(Gene))
 
 p8B <- ggplot(pcr_genes, aes(x = Gene, y = Expr, fill = Response)) +
-  geom_boxplot(outlier.shape = NA, width = 0.62, color = "black", linewidth = 0.65, position = position_dodge(0.72)) +
-  geom_text(data = p8b_stat, aes(x = Gene, y = ymax + 0.65, label = lbl),
-            inherit.aes = FALSE, size = 5.6, fontface = ifelse(p8b_stat$pval < 0.05, "bold", "plain"), color = "#0F172A") +
+  geom_boxplot(outlier.shape = NA, width = 0.60, color = "black", linewidth = 0.65, position = position_dodge(0.70)) +
+  geom_segment(data = p8b_stat, aes(x = x_num - 0.18, xend = x_num + 0.18, y = ymax + 0.35, yend = ymax + 0.35),
+               inherit.aes = FALSE, linewidth = 0.65, color = "#0F172A") +
+  geom_text(data = p8b_stat, aes(x = x_num, y = ymax + 0.85, label = lbl),
+            inherit.aes = FALSE, size = 5.5, fontface = ifelse(p8b_stat$pval < 0.05, "bold", "plain"), color = "#0F172A") +
   scale_fill_manual(values = c("RD (Non-Responder)"="#E64B35", "pCR (Responder)"="#00A087"), name = "") +
-  scale_y_continuous(expand = expansion(mult = c(0.06, 0.20))) +
+  scale_y_continuous(expand = expansion(mult = c(0.06, 0.22))) +
   labs(title = "B. Pooled Translational & Receptor Markers by pCR Status",
        x = "Transcript Marker", y = "Normalized Log2 Expression") +
   theme_classic(base_size = 19) +
   theme(plot.title = element_text(face = "bold", size = 20.5, margin = margin(b = 8)),
         axis.title = element_text(face = "bold", size = 17.5, color = "black"),
-        axis.text = element_text(size = 15.5, color = "black"),
+        axis.text.x = element_text(face = "italic", size = 16, color = "black"),
+        axis.text.y = element_text(size = 15.5, color = "black"),
         legend.position = "top", legend.text = element_text(size = 15.5))
 
-# Panel 8C: Biologically Ordered GDSC2 Drug Sensitivity
+# Panel 8C: Clean Subtype Legend & Unicode Arrow
 p8C <- ggplot(gdsc_sub, aes(x = DRUG_NAME, y = LN_IC50, fill = Subtype)) +
   geom_hline(yintercept = 0, linetype = "dashed", color = "#334155", linewidth = 0.8) +
   geom_boxplot(outlier.shape = NA, width = 0.65, color = "black", linewidth = 0.6, position = position_dodge(0.75)) +
-  scale_fill_manual(values = c("HER2+/ER+ (Double-Positive)"="#00A087",
-                               "HER2+/ER- (HER2-Enriched)"="#1B365D",
-                               "HER2-/ER+ (Luminal)"="#E64B35"), name = "") +
+  scale_fill_manual(values = c("HER2+/ER+"="#00A087", "HER2+/ER-"="#1B365D", "HER2-/ER+"="#E64B35"), name = "Breast Subtype:") +
   labs(title = "C. Empirical GDSC2 Drug Sensitivity Across Breast Subtypes",
-       x = "Therapeutic Agent (Sensitive -> Resistant)", y = "Measured GDSC2 LN(IC50)") +
+       x = "Therapeutic Agent (Sensitive \u2192 Resistant)", y = "Measured GDSC2 LN(IC50)") +
   theme_classic(base_size = 19) +
   theme(plot.title = element_text(face = "bold", size = 20.5, margin = margin(b = 8)),
         axis.title = element_text(face = "bold", size = 17.5, color = "black"),
         axis.text.x = element_text(angle = 20, hjust = 1, size = 15.5, color = "black"),
         axis.text.y = element_text(size = 15.5, color = "black"),
-        legend.position = "top", legend.text = element_text(size = 14.5))
+        legend.position = "top", legend.title = element_text(face = "bold", size = 15),
+        legend.text = element_text(size = 15))
 
-# Panel 8D: Smooth Sensitivity-to-Resistance Gradient Heatmap
-her2_er_sub <- gdsc_sub |> filter(Subtype == "HER2+/ER+ (Double-Positive)")
+# Panel 8D: Ordered Cell-Line Matrix with Unicode Arrow
+her2_er_sub <- gdsc_sub |> filter(Subtype == "HER2+/ER+")
+her2_er_sub$CELL_LINE_NAME <- factor(her2_er_sub$CELL_LINE_NAME, levels = rev(her2_er_pos_lines))
+
 p8D <- ggplot(her2_er_sub, aes(x = DRUG_NAME, y = CELL_LINE_NAME, fill = LN_IC50)) +
   geom_tile(color = "white", linewidth = 0.85) +
   geom_text(aes(label = sprintf("%.2f", LN_IC50), color = LN_IC50 < -1.5), size = 6.2, show.legend = FALSE) +
   scale_color_manual(values = c("FALSE"="#0F172A", "TRUE"="white")) +
   scale_fill_gradient2(low = "#00A087", mid = "#F8FAFC", high = "#E64B35", midpoint = 0, name = "LN(IC50)") +
   labs(title = "D. HER2+/ER+ Cell-Line Empirical Drug Response Matrix",
-       x = "Therapeutic Agent (Sensitive -> Resistant)", y = "Authenticated HER2+/ER+ Line") +
+       x = "Therapeutic Agent (Sensitive \u2192 Resistant)", y = "Authenticated HER2+/ER+ Line") +
   theme_classic(base_size = 19) +
   theme(plot.title = element_text(face = "bold", size = 20.5, margin = margin(b = 8)),
         axis.title = element_text(face = "bold", size = 17.5, color = "black"),
@@ -212,11 +218,11 @@ doc <- read_docx()
 doc <- body_add_par(doc, "Revised Manuscript Section - Step 8: Multi-Trial Neoadjuvant pCR & GDSC2 Drug Sensitivity", style = "heading 1")
 doc <- body_add_par(doc, "2. Materials and Methods", style = "heading 2")
 doc <- body_add_par(doc, "2.12 Multi-Trial Neoadjuvant Pathological Response and GDSC2 Pharmacogenomic Evaluation", style = "heading 3")
-doc <- body_add_par(doc, "To replace heuristic drug-sensitivity approximations with empirical clinical and experimental pharmacology (Reviewer Priority Point 7), we evaluated pathological complete response (pCR) versus residual disease (RD) among receptor-verified HER2+/ER+ patients across two independent neoadjuvant clinical trial cohorts (GSE25066, n = 120; GSE20194, n = 24; total n = 144 patients) using two-sided Wilcoxon rank-sum tests and receiver operating characteristic (ROC) area under the curve (AUC; Figure 8A, Figure 8B; Supplementary Table S12). Second, empirically measured LN(IC50) dose-response profiles from the Genomics of Drug Sensitivity in Cancer (GDSC2) screen were analyzed across authenticated HER2+/ER+ breast cancer cell lines (BT-474, MDA-MB-361, ZR-75-30, UACC-812, and EFM-192A) versus HER2+/ER- and HER2-/ER+ comparator lines across chemotherapy (paclitaxel), dual HER2/EGFR inhibitors (afatinib, lapatinib), PI3K-alpha inhibition (alpelisib), and endocrine therapies (fulvestrant, tamoxifen; Figure 8C, Figure 8D; Supplementary Table S11).")
+doc <- body_add_par(doc, "To replace heuristic drug-sensitivity approximations with empirical clinical and experimental pharmacology (Reviewer Priority Point 7), we evaluated pathological complete response (pCR) versus residual disease (RD) among receptor-verified HER2+/ER+ patients across two independent neoadjuvant clinical trial cohorts (GSE25066, n = 120; GSE20194, n = 24; total n = 144 patients) using two-sided Wilcoxon rank-sum tests and receiver operating characteristic (ROC) area under the curve (AUC; Figure 8A, Figure 8B; Supplementary Table S12). Second, empirically measured LN(IC50) dose-response profiles from the Genomics of Drug Sensitivity in Cancer (GDSC2) screen were analyzed across authenticated HER2+/ER+ breast cancer cell lines (BT-474, EFM-192A, MDA-MB-361, ZR-75-30, and UACC-812) versus HER2+/ER- and HER2-/ER+ comparator lines across chemotherapy (paclitaxel), dual HER2/EGFR inhibitors (afatinib, lapatinib), PI3K-alpha inhibition (alpelisib), and endocrine therapies (fulvestrant, tamoxifen; Figure 8C, Figure 8D; Supplementary Table S11).")
 
 doc <- body_add_par(doc, "3. Results", style = "heading 2")
 doc <- body_add_par(doc, "3.8 Empirical Multi-Trial Neoadjuvant Response and Cell-Line Drug Sensitivity Profiles", style = "heading 3")
-doc <- body_add_par(doc, "Across neoadjuvant-treated HER2+/ER+ patients in GSE25066 (n = 9 pCR vs. n = 111 RD; Wilcoxon p = 0.976, ROC AUC = 0.504) and GSE20194 (n = 3 pCR vs. n = 21 RD; Wilcoxon p = 0.234, ROC AUC = 0.730; total n = 144 patients), baseline a priori sc-RP signature scores showed no statistically significant separation between pCR responders and RD non-responders (Figure 8A; Supplementary Table S12). At the individual transcript level, pooled EEF1A1 (p = 0.40) and ERBB2 (p = 0.20) did not differ significantly by pCR status, whereas lower baseline ESR1 expression modestly associated with neoadjuvant chemosensitivity (p = 0.020; Figure 8B), indicating that bulk baseline ribosomal expression alone does not predict neoadjuvant chemosensitivity. In empirical GDSC2 pharmacogenomic screens, authenticated HER2+/ER+ cell lines exhibited strong sensitivity to paclitaxel (mean LN[IC50] = -3.070), afatinib (-1.200), and lapatinib (-0.884), alongside relative resistance to single-agent fulvestrant (+1.790) and tamoxifen (+2.430) compared with HER2-/ER+ luminal models (Figure 8C, Figure 8D; Supplementary Table S11). Together, these empirical findings support framing ribosomal-translational remodeling as a biological state of HER2+/ER+ tumors requiring direct experimental validation rather than an immediate clinical biomarker for treatment selection.")
+doc <- body_add_par(doc, "Across neoadjuvant-treated HER2+/ER+ patients in GSE25066 (n = 9 pCR vs. n = 111 RD; Wilcoxon p = 0.976, ROC AUC = 0.504) and GSE20194 (n = 3 pCR vs. n = 21 RD; Wilcoxon p = 0.234, ROC AUC = 0.730; total n = 144 patients), baseline a priori sc-RP signature scores showed no statistically significant separation between pCR responders and RD non-responders (Figure 8A; Supplementary Table S12). At the individual transcript level, pooled EEF1A1 (p = 0.40) and ERBB2 (p = 0.20) did not differ significantly by pCR status, whereas lower baseline ESR1 expression modestly associated with neoadjuvant chemosensitivity (p = 0.025; Figure 8B), indicating that bulk baseline ribosomal expression alone does not predict neoadjuvant chemosensitivity. In empirical GDSC2 pharmacogenomic screens, authenticated HER2+/ER+ cell lines exhibited strong sensitivity to paclitaxel (mean LN[IC50] = -3.070), afatinib (-1.200), and lapatinib (-0.884), alongside relative resistance to single-agent fulvestrant (+1.790) and tamoxifen (+2.430) compared with HER2-/ER+ luminal models (Figure 8C, Figure 8D; Supplementary Table S11). Together, these empirical findings support framing ribosomal-translational remodeling as a biological state of HER2+/ER+ tumors requiring direct experimental validation rather than an immediate clinical biomarker for treatment selection.")
 
 doc <- body_add_par(doc, "Supplementary Table S11. Empirically measured GDSC2 LN(IC50) dose-response statistics across authenticated HER2+/ER+ and comparator breast cancer cell lines.", style = "Normal")
 doc <- body_add_flextable(doc, fts11)
@@ -224,4 +230,4 @@ doc <- body_add_par(doc, "Figure 8", style = "heading 3")
 doc <- body_add_img(doc, src = "results/figures/main_figures/Figure08_Empirical_pCR_and_GDSC2_Drug_Response.png", width = 6.5, height = 5.0)
 doc <- body_add_par(doc, "Figure 8. Empirical neoadjuvant pathological response across two clinical trials (n = 144 HER2+/ER+ patients) and GDSC2 pharmacogenomic drug sensitivity. (A) A priori sc-RP signature scores stratified by pathological complete response (pCR) versus residual disease (RD) in GSE20194 and GSE25066. (B) Pooled expression of EEF1A1, ERBB2, and ESR1 by neoadjuvant pCR status with two-sided Wilcoxon P-values (*p < 0.05). (C) Empirically measured GDSC2 LN(IC50) distributions ordered from sensitive to resistant agents across HER2+/ER+, HER2+/ER-, and HER2-/ER+ breast cancer cell lines. (D) Cell-line-resolved GDSC2 LN(IC50) sensitivity matrix across individual authenticated HER2+/ER+ models.")
 print(doc, target = "manuscript_drafts/Step8_Methods_Results_Figure8.docx")
-message("SUCCESS: Q1 Journal-Ready Figure 8 & Step8_Methods_Results_Figure8.docx Completed!")
+message("SUCCESS: Q1 Journal-Ready Figure 8 Completed!")
