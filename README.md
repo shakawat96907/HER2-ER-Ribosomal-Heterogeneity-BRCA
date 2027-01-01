@@ -1,4 +1,4 @@
-﻿# Single-Cell and Multi-Cohort Transcriptomic Dissection of Cytoplasmic Ribosomal Protein Expression in HER2+/ER+ Breast Cancer
+# Single-Cell and Multi-Cohort Transcriptomic Dissection of Cytoplasmic Ribosomal Protein Expression in HER2+/ER+ Breast Cancer
 
 **Platform:** `R (>= 4.5.1)` | **Core Frameworks:** `Seurat v5` · `Harmony` · `CopyKAT` · `AUCell` · `decoupleR/VIPER` · `CellChat v2` · `Slingshot` · `CytoTRACE` · `GSVA` · `ESTIMATE` · `oncoPredict` · `glmnet` · `metafor` | **License:** `MIT`
 
