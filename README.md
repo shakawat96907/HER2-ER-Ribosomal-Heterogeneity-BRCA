@@ -2,7 +2,7 @@
 
 **Platform:** `R (>= 4.5.1)` | **Core Frameworks:** `Seurat v5` · `Harmony` · `CopyKAT` · `AUCell` · `clusterProfiler` · `DoRothEA` · `CellChat v2` · `CytoTRACE` · `ESTIMATE` · `metafor` | **License:** MIT
 
-> **Status:** Complete Reproducible Revision Pipeline (`Modules 00–08`) — All scripts, 1000 DPI LZW TIFF / vector PDF figures (`Figures 2–8`, `Supplementary Figures S1–S2`), and statistical tables (`Tables 1–6`, `Supplementary Tables S01–S12`) are verified and synchronized with the revised manuscript.
+> **Status:** Complete Reproducible Revision Pipeline (`Modules 00–08`) — All scripts, 1000 DPI LZW TIFF / vector PDF figures (`Figures 1–8`, `Supplementary Figures S1–S2`), and statistical tables (`Tables 1–6`, `Supplementary Tables S01–S12`) are verified and synchronized with the revised manuscript.
 
 ## Overview
 
@@ -40,7 +40,7 @@ HER2-ER-Ribosomal-Heterogeneity-BRCA/
 ├── scripts/                  # Self-contained reproducible R modules (00 through 08)
 ├── results/
 │   ├── figures/
-│   │   ├── main_figures/            # Figures 2–8 (1000 DPI LZW TIFF + Vector PDF)
+│   │   ├── main_figures/            # Figures 1–8 (1000 DPI LZW TIFF + Vector PDF)
 │   │   └── supplementary_figures/   # Supplementary Figures S1–S2
 │   └── tables/
 │       ├── main_tables/             # Tables 1–6 (CSV)
